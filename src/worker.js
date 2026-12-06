@@ -106,7 +106,11 @@ function applyEnv(env = {}) {
 }
 
 function json(payload, status = 200) {
-  return new Response(JSON.stringify(payload, null, 2), {
+  return jsonResponse(JSON.stringify(payload, null, 2), status);
+}
+
+function jsonResponse(body, status = 200) {
+  return new Response(body, {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",
@@ -174,14 +178,14 @@ async function readSearchCache(cacheRequest) {
   if (!isSearchCacheFresh(payload, response.headers.get("x-libergent-cached-at"))
     || isAdultProductQuery(JSON.stringify(payload))) return null;
   payload.summary = { ...payload.summary, cacheHit: true, browserSessionsUsed: 0 };
-  return json(payload, 200);
+  return payload;
 }
 
-function writeSearchCache(cacheRequest, payload, context) {
+function writeSearchCache(cacheRequest, payload, context, serializedBody) {
   const cache = globalThis.caches?.default;
   const lifetime = searchCacheLifetimeSeconds(payload);
   if (!cache || !lifetime) return;
-  const response = new Response(JSON.stringify(payload), {
+  const response = new Response(serializedBody ?? JSON.stringify(payload), {
     status: 200,
     headers: {
       "content-type": "application/json; charset=utf-8",
@@ -1193,11 +1197,10 @@ async function handleApi(request, env, context) {
         query, condition, provider: freeProvider, site, limit, maxPages, maxPriceRon,
         jevConfiguration: JSON.stringify({ ...getJevConfiguration(env, "free"), available: Boolean(String(env.JEV_API_KEY || "").trim()) })
       }, viewerLocation, "free");
-      const cachedResponse = adultSearch || url.searchParams.get("refresh") === "1" ? null : await readSearchCache(cacheRequest);
-      if (cachedResponse) {
-        const payload = await cachedResponse.clone().json();
-        if (!adultSearch) await persistSearchEvent(buildHistoryEntry({ query, condition, provider: freeProvider, siteKeys, payload }), env);
-        return cachedResponse;
+      const cachedPayload = adultSearch || url.searchParams.get("refresh") === "1" ? null : await readSearchCache(cacheRequest);
+      if (cachedPayload) {
+        await persistSearchEvent(buildHistoryEntry({ query, condition, provider: freeProvider, siteKeys, payload: cachedPayload }), env);
+        return jsonResponse(JSON.stringify(cachedPayload));
       }
 
       const payload = await searchAcrossSites({
@@ -1217,8 +1220,11 @@ async function handleApi(request, env, context) {
       if (!adultSearch) await persistVehiclePriceHistory(payload.results || [], env);
       payload.searchTier = "free";
       payload.summary.cacheHit = false;
-      if (!adultSearch) writeSearchCache(cacheRequest, payload, context);
-      return json(payload, 200);
+      // Reuse the wire body for a successful cache write rather than encoding
+      // the same search results separately for the client and the cache.
+      const body = JSON.stringify(payload);
+      if (!adultSearch) writeSearchCache(cacheRequest, payload, context, body);
+      return jsonResponse(body);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       const statusCode = message === "Missing q parameter" || message === SEARCH_QUERY_REJECTION_MESSAGE || message === SEARCH_QUERY_LENGTH_MESSAGE || message.startsWith("Expected ") ||
@@ -1255,8 +1261,8 @@ async function handleApi(request, env, context) {
       const execute = async () => {
         const searchSignal = AbortSignal.timeout(90000);
         const cacheRequest = buildSearchCacheRequest(request, params, viewerLocation);
-        const cachedResponse = adultSearch || url.searchParams.get("refresh") === "1" ? null : await readSearchCache(cacheRequest);
-        if (cachedResponse) return cachedResponse.json();
+        const cachedPayload = adultSearch || url.searchParams.get("refresh") === "1" ? null : await readSearchCache(cacheRequest);
+        if (cachedPayload) return cachedPayload;
 
         const premiumSiteKeys = [...new Set(getPremiumSiteKeys(query))];
         const freeSiteKeys = [...new Set(getFreeSearchSiteKeys(site, query).filter((siteKey) => !PREMIUM_SITE_KEYS.includes(siteKey)))];
