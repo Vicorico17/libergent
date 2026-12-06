@@ -39,6 +39,90 @@ test("Free searches reuse a five-minute snapshot with isolated location and filt
   assert.equal((await search("&near=Bucuresti")).summary.cacheHit, false);
 });
 
+test("Free search reuses its wire body on cache writes and decodes each overlapping cache hit once", async (t) => {
+  const originalFetch = globalThis.fetch;
+  const originalCaches = globalThis.caches;
+  const originalJson = Response.prototype.json;
+  const originalEnv = { ...process.env };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+    globalThis.caches = originalCaches;
+    Response.prototype.json = originalJson;
+    for (const name of Object.keys(process.env)) if (!(name in originalEnv)) delete process.env[name];
+    Object.assign(process.env, originalEnv);
+  });
+
+  const events = [];
+  let snapshot;
+  let decodes = 0;
+  let writes = 0;
+  const env = {
+    LIBERGENT_MOCK_SEARCH: "1",
+    FREE_JEV_ENABLED: "0",
+    SUPABASE_URL: "https://history.example.test",
+    SUPABASE_SECRET_KEY: "fixture-not-a-secret"
+  };
+  globalThis.fetch = async (url, init) => {
+    if (String(url) !== "https://history.example.test/rest/v1/rpc/log_search_event") {
+      assert.fail(`Unexpected fixture request: ${url}`);
+    }
+    events.push(JSON.parse(init.body));
+    return new Response(null, { status: 204 });
+  };
+  globalThis.caches = { default: {
+    match: async () => snapshot && new Response(snapshot.body, { headers: snapshot.headers }),
+    put: async (_key, response) => {
+      writes++;
+      snapshot = { body: await response.text(), headers: new Headers(response.headers) };
+    }
+  } };
+  Response.prototype.json = function () {
+    decodes++;
+    return originalJson.call(this);
+  };
+
+  const url = "https://libergent.test/api/search/free?q=iphone&site=all&limit=5";
+  const run = async () => {
+    const cacheWrites = [];
+    const response = await worker.fetch(new Request(url), env, {
+      waitUntil: operation => cacheWrites.push(operation)
+    });
+    await Promise.all(cacheWrites);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    const text = await response.text();
+    return { text, data: JSON.parse(text) };
+  };
+
+  const fresh = await run();
+  assert.equal(fresh.data.summary.cacheHit, false);
+  assert.equal(fresh.text, snapshot.body);
+  assert.equal(writes, 1);
+
+  const hits = await Promise.all(Array.from({ length: 5 }, run));
+  for (const { data } of hits) {
+    assert.deepEqual(data, {
+      ...fresh.data,
+      summary: { ...fresh.data.summary, cacheHit: true, browserSessionsUsed: 0 }
+    });
+  }
+  assert.equal(decodes, 5);
+  assert.equal(writes, 1);
+  assert.equal(events.length, 6);
+  assert.ok(events.every(event => event.query_value === "iphone"
+    && event.searched_at_value === fresh.data.summary.searchedAt
+    && event.total_listings_value === fresh.data.summary.totalListings));
+
+  // A fresh cache record can still be unusable if it contains restricted product data.
+  const staleShape = JSON.parse(snapshot.body);
+  staleShape.results.find(result => result.ok && result.items.length).items[0].title = "Vibrator";
+  snapshot.body = JSON.stringify(staleShape);
+  const filtered = await run();
+  assert.equal(filtered.data.summary.cacheHit, false);
+  assert.doesNotMatch(filtered.text, /Vibrator/);
+  assert.equal(writes, 2);
+});
+
 test("exposes the direct search contract at /api/search/free", async (t) => {
   const originalMockSearch = process.env.LIBERGENT_MOCK_SEARCH;
   t.after(() => {
