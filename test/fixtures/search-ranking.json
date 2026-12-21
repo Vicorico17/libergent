@@ -1,0 +1,14 @@
+[
+  {"query":"iphone 13","candidates":[["Husă iPhone 13",35,false],["Apple iPhone 13 128GB",1400,true],["iPhone 14",1350,false],["iPhone 13 256GB",1700,true,"utilizat","publi24.ro"]]},
+  {"query":"husă iphone 13","candidates":[["Husă iPhone 13",35,true],["Apple iPhone 13 128GB",1400,false]]},
+  {"query":"Samsung Galaxy S23","candidates":[["Samsung Galaxy S22",1350,false],["Samsung Galaxy S23",1450,true]]},
+  {"query":"Suzuki Jimny","candidates":[["Machetă Suzuki Jimny",100,false],["Suzuki Jimny 1.3",35000,true]]},
+  {"query":"Toyota Corolla","candidates":[["BMW X5",89000,false],["Honda Civic",59000,false]]},
+  {"query":"iphone 15","options":{"maxPriceRon":2000},"candidates":[["Apple iPhone 15 128GB",2300,false],["Apple iPhone 15 128GB",1950,true,"utilizat","publi24.ro"]]},
+  {"query":"iphone 15","options":{"maxPriceRon":1000},"candidates":[["Apple iPhone 15 128GB",2300,false]]},
+  {"query":"iphone 15","options":{"condition":"used"},"candidates":[["Apple iPhone 15 128GB",2600,false,"nou","emag.ro"],["Apple iPhone 15 128GB",1900,true]]},
+  {"query":"aspirator rowenta","candidates":[["Aspirator Rowenta Silence Force",470,true],["Aspirator Philips PowerPro",520,false]]},
+  {"query":"bicicletă","candidates":[["Bicicleta mountain bike",890,true],["Televizor LG",1000,false]]},
+  {"query":"chitară electrică","candidates":[["Chitara electrica Fender",1750,true],["Tobă Yamaha",1400,false]]},
+  {"query":"rochie","candidates":[["Rochie de vară",110,true],["Pantofi sport",175,false]]}
+]

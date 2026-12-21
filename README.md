@@ -1,5 +1,7 @@
 # LiberGent
 
+See the [premium search pilot](docs/premium-search-release.md) for local setup, benchmark evidence, agent integration and release checks.
+
 LiberGent is a Romanian product-search and deal-ranking application. A user enters one query, LiberGent searches several classified marketplaces and retail sources, normalizes their cards, rejects weak matches, and recommends a second-hand offer alongside a new-price benchmark.
 
 Production: [libergent.com](https://libergent.com)

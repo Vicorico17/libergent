@@ -1,0 +1,34 @@
+{
+  "phones": [
+    ["Motorola Edge 40",1250,"Motorola Edge 40","Telefon Motorola Edge 40 256GB","Motorola Edge 30","Motorola Edge 40 Pro","Husă Motorola Edge 40"],
+    ["iPhone SE 2020",750,"Apple iPhone SE 2020","iPhone SE 2020 64GB","iPhone SE 2022","Ecran iPhone SE 2020","iPhone 11","budget"],
+    ["Galaxy A54",1150,"Samsung Galaxy A54","Telefon Galaxy A54","Galaxy A53","Husă Galaxy A54","Galaxy A55","none"]
+  ],
+  "vehicles": [
+    ["Skoda Octavia",39000,"Skoda Octavia 2019","Škoda Octavia diesel","Skoda Fabia","Far Skoda Octavia","Machetă Skoda Octavia"],
+    ["Audi Q5",95000,"Audi Q5 2018","Audi Q5 quattro","Audi Q7","Jante Audi Q5","Audi A5","used"],
+    ["Mazda CX5",86000,"Mazda CX5","Mazda CX-5","Mazda CX3","Capotă Mazda CX5","Mazda 6","none"]
+  ],
+  "electronics": [
+    ["iPad Air 5",2300,"Apple iPad Air 5","Tableta iPad Air 5","iPad Air 4","Husă iPad Air 5","iPad mini 5"],
+    ["boxă JBL Flip 6",450,"Boxă JBL Flip 6","Boxa portabila JBL Flip 6","Boxă JBL Flip 5","Boxă JBL Charge 6","Husă JBL Flip 6","budget"],
+    ["Kindle Paperwhite",650,"Amazon Kindle Paperwhite","Kindle Paperwhite 16GB","Kindle Oasis","Husă Kindle Paperwhite","Kobo Libra","none"]
+  ],
+  "home": [
+    ["pat 160x200",980,"Pat 160x200","Pat 160 x 200 cm","Pat 140x200","Saltea 160x200","Lenjerie pat 160x200"],
+    ["cuptor Electrolux",1250,"Cuptor Electrolux","Cuptor incorporabil Electrolux","Cuptor Bosch","Tavă cuptor Electrolux","Plită Electrolux","new"],
+    ["dulap haine",870,"Dulap haine","Dulap pentru haine","Dulap bucătărie","Umeraș haine","Ușă dulap haine","none"]
+  ],
+  "fashion": [
+    ["cizme damă",280,"Cizme damă piele","Cizme dama negre","Cizme bărbați","Sandale damă","Cizme copii"],
+    ["hanorac Adidas",210,"Hanorac Adidas","Hanorac Adidas Originals","Hanorac Nike","Tricou Adidas","Pantaloni Adidas","budget"],
+    ["geantă Zara",150,"Geantă Zara","Geanta dama Zara","Geantă Mango","Rochie Zara","Curea geantă Zara","used"],
+    ["palton lână",410,"Palton lână","Palton din lana","Fular lână","Palton poliester","Pulover lână","none"]
+  ],
+  "hobbies": [
+    ["trotinetă Xiaomi",1300,"Trotinetă Xiaomi","Trotineta electrica Xiaomi","Trotinetă Segway","Roată trotinetă Xiaomi","Telefon Xiaomi"],
+    ["cască schi",250,"Cască schi","Casca de schi","Cască moto","Ochelari schi","Clăpari schi","new"],
+    ["lansetă crap",230,"Lansetă crap","Lanseta pentru crap","Mulineta crap","Lansetă spinning","Husă lansetă crap"],
+    ["ukulele",210,"Ukulele soprano","Ukulele concert","Corzi ukulele","Husă ukulele","Mandolină","none"]
+  ]
+}

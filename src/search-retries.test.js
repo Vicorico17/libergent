@@ -13,6 +13,29 @@ function configure(t) {
 }
 const search = site => searchAcrossSites({ query: 'iphone', siteKeys: [site], provider: 'direct', limit: 1, maxPages: 1 });
 
+test('a shared deadline preserves healthy inventory and records source timing', async t => {
+  configure(t);
+  const controller = new AbortController();
+  t.mock.method(globalThis, 'fetch', async (url, { signal }) => {
+    if (String(url).includes('olx.ro')) return new Response(`
+      <div data-cy="l-card" data-testid="l-card">
+        <a href="/d/oferta/iphone-IDtest.html"><h4>iPhone 15</h4></a>
+        <p data-testid="ad-price">2000 lei</p>
+      </div>`);
+    return new Promise((_, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      setTimeout(() => controller.abort(new Error("source deadline")), 30);
+    });
+  });
+  const { results } = await searchAcrossSites({
+    query: 'iphone', siteKeys: ['olx.ro', 'publi24.ro'], provider: 'direct',
+    maxPages: 1, signal: controller.signal,
+  });
+  assert.equal(results.find(row => row.site === 'olx.ro').items.length, 1);
+  assert.equal(results.find(row => row.site === 'publi24.ro').ok, false);
+  assert.ok(results.every(row => Number.isFinite(row.durationMs)));
+});
+
 test('permanent HTML errors and throttling do not repeat through either retry layer', async t => {
   configure(t);
   for (const status of [400, 401, 403, 404, 406, 410, 429]) {

@@ -1,6 +1,6 @@
 import http from "node:http";
 import { spawn } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { normalizeRomanianMobilePhone } from "../src/phone-numbers.js";
 
 const HOST = process.env.OPENCLAW_BRIDGE_HOST || "127.0.0.1";
 const PORT = Number.parseInt(process.env.OPENCLAW_BRIDGE_PORT || "8788", 10);
@@ -43,7 +43,7 @@ function runOpenClawMessage({ target, message, media, replyTo, idempotencyKey })
     ? ["exec", CONTAINER, "openclaw", "gateway", "call", "send"]
     : ["gateway", "call", "send"];
   const params = {
-    idempotencyKey: idempotencyKey || "bridge-" + Date.now() + "-" + randomUUID(),
+    idempotencyKey,
     channel: "whatsapp",
     to: target,
     message
@@ -101,11 +101,17 @@ const server = http.createServer(async (req, res) => {
   const media = String(body.media || "").trim();
   const replyTo = String(body.replyTo || "").trim();
   const idempotencyKey = String(body.idempotencyKey || "").trim();
-  if (idempotencyKey && !/^[0-9a-f]{8}-[0-9a-f-]{27,36}$/i.test(idempotencyKey)) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
     json(res, 400, { error: "Invalid idempotency key." });
     return;
   }
-  if (!/^\+\d{8,15}$/.test(target) || !message || message.length > 8_000) {
+  const recipients = String(process.env.LIBERGENT_WHATSAPP_ALLOWLIST || "").trim();
+  if (process.env.LIBERGENT_WHATSAPP_DISABLED === "1" ||
+      (recipients && !recipients.split(",").some(value => normalizeRomanianMobilePhone(value) === target))) {
+    json(res, 403, { error: "Sending restricted." });
+    return;
+  }
+  if (normalizeRomanianMobilePhone(target) !== target || !message || message.length > 2000) {
     json(res, 400, { error: "Expected an E.164 target and a non-empty message." });
     return;
   }

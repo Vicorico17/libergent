@@ -6,10 +6,10 @@ export type Publication = { platform: string; status: string; message: string; u
 export type OlxSettings = { categoryId: number; cityId: number; districtId?: number; advertiserType: string; attributes: { code: string; value?: string | number; values?: string[] }[] };
 export const publicationLabels: Record<string, string> = { sending: 'Trimitere în curs — verifică în contul OLX', published: 'Publicat', pending: 'În așteptare la OLX', inactive: 'Inactiv pe OLX', rejected: 'Respins de moderarea OLX', failed: 'Respins — poți corecta și reîncerca', unknown: 'Rezultat neconfirmat — verifică în contul OLX', feed_ready: 'În feed — așteaptă importul Okazii', error: 'Necesită atenție' };
 
-export async function sellingRequest(path: string, method = 'GET', body?: unknown) {
+export async function sellingRequest(path: string, method = 'GET', body?: unknown, expectedOwner?: string) {
   const client = getSupabaseBrowserClient();
   const session = client ? (await client.auth.getSession()).data.session : null;
-  if (!session) throw new Error('Autentifică-te în LiberGent pentru a conecta conturi și a publica.');
+  if (!session || (expectedOwner && expectedOwner !== session.user.id)) throw new Error('Autentifică-te în LiberGent pentru a conecta conturi și a publica.');
   const response = await fetch(`/api/selling${path}`, {
     method, headers: { authorization: `Bearer ${session.access_token}`, ...(body instanceof File ? { 'content-type': body.type } : { 'content-type': 'application/json' }) },
     ...(body === undefined ? {} : { body: body instanceof File ? body : JSON.stringify(body) })

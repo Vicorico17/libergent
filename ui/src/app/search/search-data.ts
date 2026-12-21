@@ -109,6 +109,8 @@ export type ApiListing = {
 
 export type ApiResult = {
   ok: boolean;
+  durationMs?: number;
+  pageError?: string;
   site?: string;
   provider?: string;
   itemCount?: number;

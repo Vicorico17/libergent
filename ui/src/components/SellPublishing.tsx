@@ -1,21 +1,25 @@
 "use client";
 
 import Link from 'next/link';
-import { useEffect, useImperativeHandle, useState, type Ref } from 'react';
+import { useCallback, useEffect, useImperativeHandle, useState, type Ref } from 'react';
 import { Send, RefreshCw, Link2 } from 'lucide-react';
 import { OlxPublishingSettings } from './OlxPublishingSettings';
 import { sellingMarketplaces } from "@/lib/selling-marketplaces";
 import { savePhotoCache } from '@/lib/selling-photo-cache';
-import { sellingRequest, publicationLabels, type SellProduct, type SellPhoto, type OlxSettings, type Publication } from '@/lib/selling';
+import { holdsPublication, sellerCacheKey } from "@/lib/selling-scope";
+import { sellingRequest as requestForSeller, publicationLabels, type SellProduct, type SellPhoto, type OlxSettings, type Publication } from '@/lib/selling';
 
 const control = 'mt-1 w-full border border-[#101010]/40 bg-white px-3 py-2 text-sm';
 const button = 'inline-flex items-center justify-center gap-2 rounded-lg border border-black/20 px-4 py-3 text-sm font-bold hover:bg-[#FF4F8B] disabled:opacity-40 disabled:cursor-not-allowed';
 const initialOlx: OlxSettings = { categoryId: 0, cityId: 0, advertiserType: 'private', attributes: [] };
-const storageKey = 'libergent:sell-publishing:v1';
+
 
 export type SellingActions = { start: () => void };
 
-export function SellPublishing({ onReadiness, connectionsOpen, onOpenConnections, actionRef, onAutomaticHandled, listing, photos, selected, prepared, onBusyChange, onPhotosUploaded, onNewListing, onRestore }: { onReadiness: (message: string) => void; connectionsOpen: boolean; onOpenConnections: () => void; actionRef: Ref<SellingActions>; onAutomaticHandled: (names: string[]) => void; onBusyChange: (busy: boolean) => void; prepared: boolean; listing: SellProduct; photos: SellPhoto[]; selected: string[]; onPhotosUploaded: (photos: SellPhoto[]) => void; onNewListing: () => void; onRestore: (listing: SellProduct, photos: SellPhoto[]) => void }) {
+export function SellPublishing({ scope, onReadiness, connectionsOpen, onOpenConnections, actionRef, onAutomaticHandled, listing, photos, selected, prepared, onBusyChange, onPhotosUploaded, onNewListing, onRestore }: { scope: string; onReadiness: (message: string) => void; connectionsOpen: boolean; onOpenConnections: () => void; actionRef: Ref<SellingActions>; onAutomaticHandled: (names: string[]) => void; onBusyChange: (busy: boolean) => void; prepared: boolean; listing: SellProduct; photos: SellPhoto[]; selected: string[]; onPhotosUploaded: (photos: SellPhoto[]) => void; onNewListing: () => void; onRestore: (listing: SellProduct, photos: SellPhoto[]) => void }) {
+  const storageKey = sellerCacheKey(scope, "publication");
+  const sellingRequest = useCallback((path: string, method?: string, body?: unknown) =>
+    requestForSeller(path, method, body, scope), [scope]);
   const [config, setConfig] = useState<{ available: boolean; olx: boolean; okazii: boolean } | null>(null);
   const [feedUrl, setFeedUrl] = useState('');
   const [connected, setConnected] = useState(false);
@@ -31,8 +35,8 @@ export function SellPublishing({ onReadiness, connectionsOpen, onOpenConnections
   const [loaded, setLoaded] = useState(false);
   const [submitOlx, setSubmitOlx] = useState(true);
   const [submitOkazii, setSubmitOkazii] = useState(true);
-  const olxSent = results.some((result) => result.platform === 'olx' && !['failed', 'error'].includes(result.status));
-  const targets = [...(submitOlx && selected.includes('OLX') && connected && signedIn && contactName.trim() && olx.categoryId && olx.cityId && config?.olx && !olxSent ? ['olx'] : []), ...(submitOkazii && selected.includes('Okazii') && signedIn && config?.okazii ? ['okazii'] : [])];
+  const olxSent = results.some((result) => result.platform === 'olx' && holdsPublication(result.status));
+  const targets = [...(submitOlx && selected.includes('OLX') && connected && signedIn && contactName.trim() && olx.categoryId && olx.cityId && config?.olx && !olxSent ? ['olx'] : []), ...(submitOkazii && selected.includes('Okazii') && signedIn && config?.okazii && !results.some(result => result.platform === 'okazii' && holdsPublication(result.status)) ? ['okazii'] : [])];
 
   const targetCount = targets.length;
   useEffect(() => {
@@ -47,35 +51,38 @@ export function SellPublishing({ onReadiness, connectionsOpen, onOpenConnections
         const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
         if (saved && /^[a-f\d-]{36}$/i.test(saved.id)) {
           draftId = saved.id;
-          if (saved.olx && Array.isArray(saved.olx.attributes)) setOlx({ ...initialOlx, ...saved.olx });
-          setContactName(typeof saved.contactName === 'string' ? saved.contactName : '');
-          setPhone(typeof saved.phone === 'string' ? saved.phone : '');
         }
       } catch { /* A fresh draft remains usable when browser storage is unavailable. */ }
       if (!active) return;
-      setId(draftId); setLoaded(true);
+      setId(draftId);
       try {
         const response = await fetch('/api/selling/config');
         if (!response.ok) throw new Error();
         const settings = await response.json(); if (!active) return; setConfig(settings);
         if (settings.available) {
-          const connections = await sellingRequest('/connections'); if (!active) return; setSignedIn(true);
+          const connections = await sellingRequest('/connections'); if (!active) return;
           setConnected(connections.connections.some((connection: { platform: string }) => connection.platform === 'olx'));
           const inventory = await sellingRequest('/drafts'); if (active) setHistory(inventory.drafts);
-          try { const saved = await sellingRequest(`/drafts/${draftId}`); if (active) setResults(saved.publications); } catch { /* Draft may not have been sent yet. */ }
+          if (inventory.drafts.some((draft: { id: string }) => draft.id === draftId)) {
+            const saved = await sellingRequest(`/drafts/${draftId}`);
+            if (!active) return;
+            setResults(saved.publications);
+          }
+          if (active) setSignedIn(true);
         }
       } catch { if (active) setNotice('Conectează-te și verifică disponibilitatea publicării.'); }
+      finally { if (active) setLoaded(true); }
     }
     void load(); return () => { active = false; };
-  }, []);
+  }, [sellingRequest, storageKey]);
 
   useEffect(() => {
     if (!loaded) return;
-    try { localStorage.setItem(storageKey, JSON.stringify({ id, olx, contactName, phone })); } catch { /* Server saves still work. */ }
-  }, [loaded, id, olx, contactName, phone]);
+    try { localStorage.setItem(storageKey, JSON.stringify({ id })); } catch { /* Server saves still work. */ }
+  }, [loaded, id, storageKey]);
 
   useEffect(() => {
-    onAutomaticHandled(results.filter((result) => result.status !== 'failed').map((result) => result.platform === 'olx' ? 'OLX' : 'Okazii'));
+    onAutomaticHandled(results.filter((result) => holdsPublication(result.status)).map((result) => result.platform === 'olx' ? 'OLX' : 'Okazii'));
   }, [results, onAutomaticHandled]);
 
   useImperativeHandle(actionRef, () => ({ start: () => { void run(publish); } }));
@@ -103,7 +110,12 @@ export function SellPublishing({ onReadiness, connectionsOpen, onOpenConnections
       onPhotosUploaded(uploaded);
       await sellingRequest('/drafts', 'POST', { id, listing: { ...listing, contactName, phone, olx, images: uploaded.map((photo) => photo.uploadedUrl) } });
     }
-    const response = await sellingRequest('/publish', 'POST', { id, platforms: targets });
+    const response = await sellingRequest('/publish', 'POST', { id, platforms: targets }).catch(() => ({
+      results: targets.map(platform => ({
+        platform, status: 'error',
+        message: 'Rezultat neconfirmat. Verifică starea înainte de a încerca din nou.',
+      })),
+    }));
     setResults((current) => [...current.filter((item) => !response.results.some((result: Publication) => result.platform === item.platform)), ...response.results]);
     setNotice('Am procesat cererea. Verifică rezultatul separat pentru fiecare platformă.');
     const inventory = await sellingRequest('/drafts'); setHistory(inventory.drafts);
@@ -128,7 +140,7 @@ export function SellPublishing({ onReadiness, connectionsOpen, onOpenConnections
         {!config?.olx && <p className="mb-3 text-xs text-[#555]">Conectarea va fi disponibilă după activarea integrării OLX de către LiberGent.</p>}
         <button type="button" disabled={!config?.olx || busy} className={button} onClick={() => run(async () => {
           if (connected) { await sellingRequest('/olx/disconnect', 'POST'); setConnected(false); }
-          else { await savePhotoCache(photos); const result = await sellingRequest('/olx/connect', 'POST'); window.location.assign(result.url); }
+          else { await savePhotoCache(photos, scope); const result = await sellingRequest('/olx/connect', 'POST'); window.location.assign(result.url); }
         })}><Link2 size={16} />{connected ? 'Deconectează OLX' : 'Conectează contul OLX'}</button>
         {connected && <>
           <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={submitOlx} disabled={!selected.includes('OLX') || olxSent} onChange={(event) => setSubmitOlx(event.target.checked)} />Trimite către OLX{!selected.includes('OLX') && ' — selectează OLX mai sus'}</label>
@@ -147,7 +159,7 @@ export function SellPublishing({ onReadiness, connectionsOpen, onOpenConnections
     {!connectionsOpen && <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-semibold">Rezultatul trimiterii</h2><button type="button" onClick={onOpenConnections} className="text-sm underline">Conectează platformele</button></div>}
     <div hidden={connectionsOpen && !prepared}><p className="mb-3 mt-5 text-xs text-[#555]">{!prepared && "Completează formularul și apasă Trimite anunțul. "}Prin trimitere, fotografiile devin accesibile prin link pentru platformele selectate. Butonul nu cumpără promovări sau pachete.</p>
     {olxSent && <p className="my-3 text-sm">Acest anunț a fost deja trimis către OLX. Starea de mai jos se referă la versiunea salvată la trimitere. Modificările din formular nu actualizează anunțul OLX.</p>}
-    <div className="flex flex-wrap gap-3"><button hidden={!prepared || !targets.length} type="button" disabled={busy || !loaded || !targets.length || !prepared} className={`${button} bg-[#FF4F8B]`} onClick={() => run(publish)}><Send size={16} />{busy ? 'Se procesează…' : `Trimite din nou doar către integrările pregătite (${targets.length})`}</button><button type="button" disabled={busy || !config?.available} className={button} onClick={() => run(async () => { const response = await sellingRequest('/refresh', 'POST', { id }); setResults(response.publications); const connections = await sellingRequest('/connections'); setConnected(connections.connections.some((connection: { platform: string }) => connection.platform === 'olx')); })}><RefreshCw size={16} />Verifică starea</button><button type="button" disabled={busy} className={button} onClick={() => { setId(crypto.randomUUID()); setOlx({ ...initialOlx, cityId: olx.cityId, districtId: olx.districtId, advertiserType: olx.advertiserType }); setResults([]); setNotice('Anunț nou. Publicările precedente rămân în conturile platformelor.'); onNewListing(); }}>Alt produs / anunț nou</button></div>
+    <div className="flex flex-wrap gap-3"><button hidden={!prepared || !targets.length} type="button" disabled={busy || !loaded || !targets.length || !prepared} className={`${button} bg-[#FF4F8B]`} onClick={() => run(publish)}><Send size={16} />{busy ? 'Se procesează…' : `Trimite din nou doar către integrările pregătite (${targets.length})`}</button><button type="button" disabled={busy || !config?.available} className={button} onClick={() => run(async () => { const response = await sellingRequest('/refresh', 'POST', { id }); setResults(response.publications); const connections = await sellingRequest('/connections'); setConnected(connections.connections.some((connection: { platform: string }) => connection.platform === 'olx')); })}><RefreshCw size={16} />Verifică starea</button><button type="button" disabled={busy} className={button} onClick={() => { setId(crypto.randomUUID()); setContactName(''); setPhone(''); setOlx({ ...initialOlx, cityId: olx.cityId, districtId: olx.districtId, advertiserType: olx.advertiserType }); setResults([]); setNotice('Anunț nou. Publicările precedente rămân în conturile platformelor.'); onNewListing(); }}>Alt produs / anunț nou</button></div>
 
     <div className="mt-4 space-y-3">{results.map((result) => <div key={result.platform} className="border border-[#101010]/30 bg-white p-4"><p className="font-bold">{result.platform === 'olx' ? 'OLX' : 'Okazii'} · {publicationLabels[result.status] || result.status}</p><p className="mt-1 text-sm">{result.message}</p>{result.url && (result.platform === 'okazii' ? <><label className="mt-3 block text-xs">Adresa feed-ului pentru import<input readOnly className={control} value={result.url} onFocus={(event) => event.target.select()} /></label><button type="button" className={`${button} mt-2`} onClick={() => run(async () => { await navigator.clipboard.writeText(result.url!); setNotice('Adresa feed-ului a fost copiată.'); })}>Copiază adresa</button><button type="button" disabled={busy} className={`${button} ml-2 mt-2`} onClick={() => run(async () => { await sellingRequest('/okazii/remove', 'POST', { id }); setResults((current) => current.filter((item) => item.platform !== 'okazii')); setNotice('Scos din feed. Dacă a fost importat deja, verifică și retrage anunțul din Okazii.'); })}>Scoate din feed</button></> : <a className="mt-2 inline-block text-sm underline" href={result.url} target="_blank" rel="noopener noreferrer">Vezi anunțul OLX ↗</a>)}</div>)}</div>
     </div>

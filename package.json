@@ -13,7 +13,12 @@
     "test:alerts": "node --test src/alerts.test.js src/alerts-acceptance.test.js src/alerts-schema.test.js",
     "test:mcp": "node --test src/mcp.test.js",
     "check:mcp": "node scripts/check-mcp.js",
-    "check": "npm run check:cli && npm run test && npm run test:ui-data",
+    "benchmark:search": "node scripts/benchmark-search.js",
+    "test:browser": "node scripts/test-homepage-browser.js && node scripts/test-search-browser.js",
+    "benchmark:development": "node scripts/evaluate-search.js development",
+    "benchmark:holdout": "node scripts/evaluate-search.js holdout",
+    "benchmark:premium": "node scripts/evaluate-search.js premium",
+    "check": "npm run check:cli && npm run test && npm run test:ui-data && npm run feedback:evaluate && npm run benchmark:search && npm run benchmark:development && npm run benchmark:holdout && npm run benchmark:premium",
     "build:ui": "npm --prefix ui ci --include=dev && npm --prefix ui run build",
     "verify:ui-auth-config": "node scripts/verify-ui-auth-config.js",
     "lint:ui:ci": "npm --prefix ui ci --include=dev && npm --prefix ui run lint:ci",
@@ -22,7 +27,7 @@
     "dev:ui": "npm --prefix ui run dev",
     "dev:worker": "wrangler dev",
     "deploy": "npm run build:ui && npm run verify:ui-auth-config && wrangler deploy",
-    "test:ui-data": "node --experimental-strip-types --test ui/src/app/stats/stats-data.test.mjs ui/src/lib/message-attempt.test.mjs ui/src/lib/personal-feedback.test.mjs ui/src/app/search/buying-comparison.test.mjs",
+    "test:ui-data": "node --experimental-strip-types --test \"ui/src/**/*.test.mjs\"",
     "check:integration-runtime": "node scripts/check-integration-runtime.js",
     "check:developer-api": "node scripts/check-developer-api.js",
     "check:agent-docs": "node scripts/check-agent-docs.js",
@@ -33,6 +38,7 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.12",
+    "playwright-core": "^1.66.1",
     "wrangler": "4.93.1"
   },
   "dependencies": {

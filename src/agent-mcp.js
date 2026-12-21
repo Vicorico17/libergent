@@ -27,7 +27,7 @@ export async function handleAgentMcp(request, env) {
   });
   const options = { annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true }, outputSchema: { data: z.record(z.string(), z.unknown()) } };
   server.registerTool('search_products', {
-    ...options, description: 'Search products through the Libergent developer API. Uses the connection’s test/live key and shared search quota. Set details=true for descriptions and galleries when the key has listings:details permission. Return partial/freshness evidence and original listing URLs; do not treat unknown availability as active.',
+    ...options, description: 'Search products through the Libergent developer API. Uses the connection’s test/live key and shared search quota. Set details=true for descriptions and galleries when the key has listings:details permission. Use offer.amount and offer.currency only together for listed prices, never as checkout totals. Cite offer.sourceUrl, disclose offer.uncertainties, coverage and freshness. quota shows remaining search requests; do not treat unknown availability as active.',
     inputSchema: {
       query: z.string().trim().min(1).max(120),
       sites: z.array(z.enum(INTEGRATION_SOURCES)).min(1).max(3).optional(),
@@ -49,7 +49,7 @@ export async function handleAgentMcp(request, env) {
   });
   server.registerTool('list_sources', {
     ...options, description: 'List the source IDs permitted by this connection. Coverage is not guaranteed; inspect each search response for failures.', inputSchema: {}
-  }, async () => result({ apiVersion: '1', sources: auth.config.sites.map(id => ({ id })) }));
+  }, async () => result({ apiVersion: '1', mode: auth.config.mode, searchLimits: { perMinute: auth.config.perMinute, perDay: auth.config.perDay }, sources: auth.config.sites.map(id => ({ id })) }));
 
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true, maxRequestBodySize: 64 * 1024 });
   await server.connect(transport);

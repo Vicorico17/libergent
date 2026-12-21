@@ -1,0 +1,22 @@
+{
+  "phones": [
+    ["iPhone 16 Pro Max 512GB", 4650, "Apple iPhone 16 Pro Max 512GB", "iPhone 16 Pro Max 512 GB titan", "iPhone 16 Pro 512GB", "iPhone 16 Pro Max 256GB", "Husă iPhone 16 Pro Max 512GB"],
+    ["Samsung Galaxy S24 Ultra 256GB", 2900, "Samsung Galaxy S24 Ultra 256GB", "Samsung Galaxy S24 Ultra 256GB Titanium", "Samsung Galaxy S24 256GB", "Samsung Galaxy S24 Ultra 512GB", "Folie Samsung Galaxy S24 Ultra 256GB"]
+  ],
+  "computers": [
+    ["MacBook Pro M3 Max", 12000, "Apple MacBook Pro M3 Max 16 inch", "MacBook Pro M3 Max 36GB RAM", "MacBook Pro M3 Pro", "MacBook Pro M2 Max", "Husă MacBook Pro M3 Max"],
+    ["MacBook Air M2", 3250, "MacBook Air M2 13 inch", "Apple MacBook Air M2 256GB", "MacBook Air M1", "MacBook Pro M2", "Încărcător MacBook Air M2"]
+  ],
+  "watches": [
+    ["Rolex Submariner 126610LN", 51000, "Rolex Submariner 126610LN full set", "Rolex Submariner 126610LN 2022", "Rolex Submariner 126610LV", "Rolex Submariner 126610LN replică", "Cutie Rolex Submariner 126610LN"],
+    ["Omega Speedmaster 3861", 28000, "Omega Speedmaster 3861 Moonwatch", "Omega Speedmaster 3861 Sapphire", "Omega Speedmaster 1861", "Curea Omega Speedmaster 3861", "Replică Omega Speedmaster 3861"]
+  ],
+  "cameras": [
+    ["Sony A7 IV", 7600, "Sony A7 IV body", "Sony A7 IV aparat foto", "Sony A7 III", "Sony A7 II", "Baterie Sony A7 IV"],
+    ["Canon EOS R6 Mark II", 8400, "Canon EOS R6 Mark II Body", "Canon EOS R6 Mark II mirrorless", "Canon EOS R6", "Canon EOS R5 Mark II", "Obiectiv Canon EOS R6 Mark II"]
+  ],
+  "audio": [
+    ["Sennheiser HD 800 S", 5200, "Sennheiser HD 800 S", "Căști Sennheiser HD 800 S", "Sennheiser HD 600", "Cablu Sennheiser HD 800 S", "Pernițe Sennheiser HD 800 S"],
+    ["Sony WH-1000XM5", 1100, "Sony WH-1000XM5 negru", "Căști Sony WH-1000XM5", "Sony WH-1000XM4", "Sony WF-1000XM5", "Husă Sony WH-1000XM5"]
+  ]
+}

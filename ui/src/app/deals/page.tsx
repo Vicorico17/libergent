@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState, type FormEvent } from "react";
+import { getMessageAttempt, finishMessageAttempt, verifySendReceipt } from "@/lib/message-attempt";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
@@ -59,6 +60,7 @@ async function dealRequest(path: string, method = "GET", body?: object) {
     ...(body ? { body: JSON.stringify(body) } : {})
   });
   const payload = await response.json().catch(() => ({}));
+  if (path === "/api/whatsapp/send") verifySendReceipt(response.ok, payload);
   if (!response.ok) throw new Error(payload.error || `Cererea a eșuat (${response.status}).`);
   return payload;
 }
@@ -86,7 +88,6 @@ function DealContent() {
   const [modelReason, setModelReason] = useState("");
   const [modelBusy, setModelBusy] = useState(false);
   const selectedDealRef = useRef("");
-  const sendAttempt = useRef<{ signature: string; key: string } | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [listingUrl, setListingUrl] = useState(requestedListingUrl);
@@ -188,19 +189,19 @@ function DealContent() {
   async function sendApprovedReply() {
     if (!selected || !replyConversation || !replyText.trim() || busy) return;
     const message = replyText.trim();
-    const signature = `${selected.id}:${replyConversation.id}:${message}`;
-    if (sendAttempt.current?.signature !== signature) sendAttempt.current = { signature, key: crypto.randomUUID() };
-    if (!window.confirm(`Trimiți mesajul către seller?\n\n${message}`)) return;
+    if (!window.confirm(`Trimiți pe WhatsApp către ${replyConversation.sellerPhone} pentru „${selected.listing_title}”?\n\n${message}`)) return;
     setBusy(true); setError("");
     try {
+      const attempt = await getMessageAttempt({ userId: account.userId, target: replyConversation.sellerPhone,
+        listingUrl: selected.listing_url, dealId: selected.id, message });
       const payload = await dealRequest("/api/whatsapp/send", "POST", {
-        dealId: selected.id, idempotencyKey: sendAttempt.current.key,
+        dealId: selected.id, idempotencyKey: attempt.key,
         conversationId: replyConversation.id, target: replyConversation.sellerPhone, message,
         listing: { url: selected.listing_url, title: selected.listing_title, marketplace: selected.marketplace, price: selected.listing_price }
       });
       if (!payload.historySaved) setError("Mesajul a fost preluat, dar istoricul nu a putut fi salvat. Nu îl retrimite automat.");
       else {
-        sendAttempt.current = null;
+        finishMessageAttempt(attempt);
         setReplyText("");
         showDetail(await dealRequest(`/api/deals/${selected.id}`), selected.id);
       }

@@ -19,7 +19,7 @@ const NAV_LINKS = {
   Legal: [
     { label: "Politică de confidențialitate", href: "/confidentialitate" },
     { label: "Termeni", href: "/termeni" },
-    { label: "Cookie-uri", href: "#" },
+    { label: "Cookie-uri", href: "/confidentialitate/#cookie-uri" },
   ],
   Development: [
     { label: "MCP, API și integrări", href: "/development" },

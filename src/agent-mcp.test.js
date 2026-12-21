@@ -31,11 +31,21 @@ test('agent MCP uses developer keys, advertises only read-only tools and shares 
   assert.ok(tools.every(tool=>tool.annotations.readOnlyHint));
   assert.ok(!JSON.stringify(tools).includes(token));
   const sources = await client.callTool({ name:'list_sources', arguments:{} });
+  assert.deepEqual(sources.structuredContent.data.searchLimits, { perMinute: 10, perDay: 100 });
+  assert.equal(sources.structuredContent.data.mode, 'test');
+  assert.equal(values.get('usage'), undefined);
   assert.deepEqual(sources.structuredContent.data.sources, [{ id:'olx.ro' }]);
   const rpc = await client.callTool({ name:'search_products', arguments:{ query:'bicicleta', limit:10 } });
   assert.equal(rpc.structuredContent.data.mode,'test'); assert.equal(rpc.structuredContent.data.cache.status,'miss');
   const rest = await handleIntegration(new Request('https://api.test/api/v1/search?q=bicicleta&limit=10', { headers:{ authorization:`Bearer ${token}` } }),env);
   const payload = await rest.json(); assert.equal(payload.cache.status,'hit');
+  assert.equal(rpc.structuredContent.data.quota.day.remaining, 99);
+  assert.equal(rpc.structuredContent.data.coverage.simulated, true);
+  assert.equal(rpc.structuredContent.data.coverage.succeeded, 0);
+  assert.equal(rpc.structuredContent.data.items[0].offer.amount, null);
+  assert.equal(payload.quota.day.remaining, 98);
+  assert.equal(payload.quota.day.limit, 100);
+  assert.ok(Date.parse(payload.quota.day.resetsAt) > Date.parse(payload.searchedAt));
   assert.deepEqual(payload.items,rpc.structuredContent.data.items); assert.equal(values.get('usage').dayCount,2);
 });
 test('agent calls cannot bypass scopes, limits or shared search quota', async t => {
@@ -47,6 +57,7 @@ test('agent calls cannot bypass scopes, limits or shared search quota', async t 
   await client.callTool({name:'search_products',arguments:{query:'phone'}});
   const exhausted = await client.callTool({name:'search_products',arguments:{query:'phone'}});
   assert.equal(exhausted.isError,true); assert.equal(exhausted.structuredContent.data.httpStatus,429);
+  assert.equal(exhausted.structuredContent.data.quota.minute.remaining, 0);
   assert.ok(exhausted.structuredContent.data.retryAfterSeconds > 0);
 });
 test('agent transport rechecks revocation even after initialization', async t => {

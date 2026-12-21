@@ -1,0 +1,54 @@
+{
+  "phones": [
+    ["iPhone 14 Pro",2300,"Apple iPhone 14 Pro","iPhone 14 Pro 256 GB","iPhone 14 Pro Max","Folie iPhone 14 Pro","iPhone 14"],
+    ["Samsung Galaxy S24 Ultra",3400,"Samsung Galaxy S24 Ultra","Samsung S24 Ultra 512GB","Samsung Galaxy S23 Ultra","Galaxy S24 Plus","Husă Samsung Galaxy S24 Ultra"],
+    ["Pixel 8 128GB",1600,"Google Pixel 8 128 GB","Pixel 8 128gb negru","Pixel 8 256GB","Pixel 8 Pro 128GB","Cutie Pixel 8 128GB"],
+    ["husă iPhone 12",55,"Husă iPhone 12 transparentă","Husa silicon iPhone 12","Apple iPhone 12","Husă iPhone 11","Folie iPhone 12"],
+    ["Xiaomi Redmi Note 12",700,"Xiaomi Redmi Note 12","Redmi Note 12 Xiaomi dual sim","Redmi Note 11","Xiaomi Redmi Note 12 Pro","Display Xiaomi Redmi Note 12","used"],
+    ["OnePlus 11",1750,"OnePlus 11 5G","Telefon OnePlus 11","OnePlus 10","OnePlus 11R","Cablu OnePlus 11","budget"],
+    ["Nokia 3310",190,"Nokia 3310","Telefon Nokia 3310 albastru","Nokia 3210","Baterie Nokia 3310","Cumpar Nokia 3310","none"]
+  ],
+  "vehicles": [
+    ["Toyota Corolla",62000,"Toyota Corolla hybrid","Toyota Corolla 2018","Toyota Yaris","Toyota Corolla machetă","Far Toyota Corolla"],
+    ["BMW X3",82000,"BMW X3 2.0 diesel","BMW X3 automată","BMW X5","Jante BMW X3","Dezmembrez BMW X3"],
+    ["Dacia Logan",22000,"Dacia Logan 1.4","Dacia Logan GPL","Dacia Sandero","Motor Dacia Logan","Cumpăr Dacia Logan"],
+    ["Volkswagen Golf 7",38000,"Volkswagen Golf 7 diesel","VW Golf VII","Volkswagen Golf 6","VW Polo","Covorașe Volkswagen Golf 7"],
+    ["Ford Focus",24000,"Ford Focus 2016","Ford Focus benzină","Ford Fiesta","Ford Transit","Turbina Ford Focus","budget"],
+    ["Renault Clio",26000,"Renault Clio","Renault Clio 1.5 dCi","Renault Megane","Portiera Renault Clio","Opel Corsa","used"],
+    ["Honda Civic",35000,"Honda Civic","Honda Civic 2017","Honda Accord","Honda Civic piese","Machetă Honda Civic","none"]
+  ],
+  "electronics": [
+    ["Sony WH-1000XM4",850,"Sony WH-1000XM4","Sony WH1000XM4 căști","Sony WH-1000XM5","Pernițe Sony WH-1000XM4","Sony WF-1000XM4"],
+    ["PlayStation 5 Slim",1900,"Sony PlayStation 5 Slim","Consolă PS5 Slim","PlayStation 4 Slim","Controller PlayStation 5 Slim","PlayStation 5 Pro"],
+    ["MacBook Air M2",3900,"Apple MacBook Air M2","MacBook Air M2 13 inch","MacBook Air M1","MacBook Pro M2","Încărcător MacBook Air M2"],
+    ["monitor Dell 27",950,"Monitor Dell 27 inch","Dell monitor 27 IPS","Monitor Dell 24","Monitor LG 27","Suport monitor Dell 27","new"],
+    ["RTX 3060",1350,"Nvidia RTX 3060","Placă video RTX 3060","RTX 3070","RTX 3060 Ti","Ventilator RTX 3060","budget"],
+    ["Nintendo Switch OLED",1050,"Nintendo Switch OLED","Nintendo Switch OLED alb","Nintendo Switch Lite","Husă Nintendo Switch OLED","Joc Nintendo Switch OLED"],
+    ["Canon EOS R6",6100,"Canon EOS R6","Aparat Canon EOS R6","Canon EOS R5","Acumulator Canon EOS R6","Obiectiv Canon EOS R6","none"]
+  ],
+  "home": [
+    ["aspirator Dyson V10",1500,"Aspirator Dyson V10","Dyson V10 aspirator vertical","Aspirator Dyson V8","Filtru aspirator Dyson V10","Dyson V10 baterie"],
+    ["mașină de spălat Bosch",1500,"Mașină de spălat rufe Bosch","Masina de spalat Bosch 8 kg rufe","Mașină de spălat Samsung","Frigider Bosch","Pompă mașină de spălat Bosch"],
+    ["canapea extensibilă",1100,"Canapea extensibilă gri","Canapea extensibila 3 locuri","Canapea fixă","Husă canapea extensibilă","Masă extensibilă","budget"],
+    ["masa rotunda",520,"Masă rotundă lemn","Masa rotunda bucatarie","Masă pătrată","Față de masă rotundă","Oglindă rotundă"],
+    ["frigider Samsung",2400,"Frigider Samsung","Frigider Samsung No Frost","Frigider Arctic","Raft frigider Samsung","Congelator Samsung","new"],
+    ["scaun birou",390,"Scaun birou ergonomic","Scaun de birou","Birou stejar","Roți scaun birou","Scaun bucătărie"],
+    ["espressor DeLonghi",1250,"Espressor DeLonghi","Espressor automat DeLonghi","Espressor Philips","Tavă espressor DeLonghi","DeLonghi calorifer","none"]
+  ],
+  "fashion": [
+    ["adidași Nike Air Max",420,"Adidași Nike Air Max","Adidasi Nike Air Max negri","Adidași Nike Air Force","Șireturi Nike Air Max","Adidași Adidas"],
+    ["geacă piele",300,"Geacă piele naturală","Geaca din piele","Geacă denim","Pantaloni piele","Curea piele","used"],
+    ["rochie roșie",210,"Rochie roșie elegantă","Rochie rosie midi","Rochie verde","Geantă roșie","Fustă roșie"],
+    ["blugi Levi's 501",220,"Blugi Levi's 501","Blugi Levis 501","Blugi Levi's 511","Geacă Levi's","Blugi Zara","budget"],
+    ["rucsac munte",350,"Rucsac munte 40L","Rucsac de munte","Bocanci munte","Husă rucsac munte","Rucsac școală"],
+    ["ceas Casio",240,"Ceas Casio","Ceas digital Casio","Curea ceas Casio","Ceas Orient","Calculator Casio","none"]
+  ],
+  "hobbies": [
+    ["chitară acustică",590,"Chitară acustică","Chitara acustica Yamaha","Chitară electrică","Corzi chitară acustică","Husă chitară acustică"],
+    ["bicicletă electrică",3800,"Bicicletă electrică","Bicicleta electrica MTB","Trotinetă electrică","Baterie bicicletă electrică","Bicicletă clasică","budget"],
+    ["rachetă tenis",420,"Rachetă tenis de câmp","Racheta tenis Wilson","Mingi tenis","Husă rachetă tenis","Rachetă badminton"],
+    ["pian digital",1900,"Pian digital Yamaha","Pian digital Roland","Pian acustic","Suport pian digital","Pedală pian digital","used"],
+    ["cort camping",550,"Cort camping 3 persoane","Cort de camping","Scaun camping","Bețe cort camping","Masă camping"],
+    ["vioară",800,"Vioară lemn","Vioara 4/4","Arcus vioară","Cutie vioară","Violoncel","none"]
+  ]
+}

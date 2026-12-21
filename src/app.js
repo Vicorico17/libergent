@@ -363,12 +363,14 @@ async function settleWithConcurrency(items, concurrency, mapper) {
     while (nextIndex < items.length) {
       const index = nextIndex;
       nextIndex += 1;
+      const start = Date.now();
 
       try {
         settled[index] = { status: "fulfilled", value: await mapper(items[index], index) };
       } catch (reason) {
         settled[index] = { status: "rejected", reason };
       }
+      settled[index].durationMs = Math.max(0, Date.now() - start);
     }
   }
 
@@ -387,17 +389,17 @@ async function searchAllRequestedSites({ orderedSiteKeys, query, condition, prov
 
   return settled.map((entry, index) => {
     if (entry.status === "fulfilled") {
-      return entry.value;
+      return { ...entry.value, durationMs: entry.durationMs };
     }
 
-    return buildSiteFailureResult({
+    return { ...buildSiteFailureResult({
       siteKey: orderedSiteKeys[index],
       query,
       condition,
       provider,
       attempts: SITE_SEARCH_ATTEMPTS,
       error: entry.reason
-    });
+    }), durationMs: entry.durationMs };
   });
 }
 

@@ -1,3 +1,4 @@
+import { sellerCacheKey } from "./selling-scope";
 import type { SellPhoto } from './selling';
 
 // IndexedDB preserves original files across sign-in / marketplace authorization redirects.
@@ -10,11 +11,11 @@ function openCache(): Promise<IDBDatabase> {
     request.onerror = () => reject(request.error);
   });
 }
-export async function readPhotoCache(): Promise<StoredPhoto[]> {
+export async function readPhotoCache(scope: string): Promise<StoredPhoto[]> {
   const db = await openCache();
   try {
     return await new Promise((resolve, reject) => {
-      const request = db.transaction('draft', 'readonly').objectStore('draft').get('photos');
+      const request = db.transaction('draft', 'readonly').objectStore('draft').get(sellerCacheKey(scope, "photos"));
       request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
       request.onerror = () => reject(request.error);
     });
@@ -22,14 +23,14 @@ export async function readPhotoCache(): Promise<StoredPhoto[]> {
 }
 // Serialize writes so fast add/remove events cannot restore an older photo selection.
 let pendingWrite = Promise.resolve();
-export function savePhotoCache(photos: SellPhoto[]): Promise<void> {
+export function savePhotoCache(photos: SellPhoto[], scope: string): Promise<void> {
   const values = photos.map(({ name, file, uploadedUrl }) => ({ name, file, uploadedUrl }));
   const write = pendingWrite.catch(() => {}).then(async () => {
     const db = await openCache();
     try {
       await new Promise<void>((resolve, reject) => {
         const transaction = db.transaction('draft', 'readwrite');
-        transaction.objectStore('draft').put(values, 'photos');
+        transaction.objectStore('draft').put(values, sellerCacheKey(scope, "photos"));
         transaction.oncomplete = () => resolve();
         transaction.onerror = () => reject(transaction.error);
         transaction.onabort = () => reject(transaction.error);

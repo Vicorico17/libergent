@@ -1,23 +1,18 @@
-import { normalizeRomanianMobilePhone } from "../phone-numbers.js";
-import { normalizeDeliveryStatus } from "../conversations.js";
+import worker from "../worker.js";
 
-export async function sendWhatsAppViaOpenClaw({ target, message, media, replyTo, env = process.env, fetchImpl = fetch } = {}) {
-  const bridgeUrl = String(env.OPENCLAW_BRIDGE_URL || "").replace(/\/+$/, "");
-  const token = String(env.OPENCLAW_BRIDGE_TOKEN || "");
-  const phone = normalizeRomanianMobilePhone(target);
-  if (!bridgeUrl || !token) throw new Error("OpenClaw bridge is not configured.");
-  if (!phone) throw new Error("Expected a valid Romanian mobile phone number.");
-  if (!String(message || "").trim()) throw new Error("WhatsApp message cannot be empty.");
-
-  const response = await fetchImpl(`${bridgeUrl}/whatsapp/send`, {
+// Legacy callers must go through the same authenticated reservation as the UI.
+// A bridge token alone never authorizes an application send.
+export async function sendWhatsAppViaOpenClaw({ accessToken, env = process.env, ...body } = {}) {
+  if (!accessToken) throw new Error("Agent access token is required.");
+  const response = await worker.fetch(new Request("https://libergent.com/api/whatsapp/send", {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({ target: phone, message: String(message).trim(), media, replyTo })
-  });
-  const payload = await response.json().catch(() => null);
-  if (!response.ok || !payload || normalizeDeliveryStatus(payload) === "failed") throw new Error(payload?.error || `OpenClaw bridge failed (${response.status}).`);
+    headers: { authorization: `Bearer ${accessToken}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      target: body.target, message: body.message, listing: body.listing, conversationId: body.conversationId,
+      dealId: body.dealId, idempotencyKey: body.idempotencyKey
+    })
+  }), env);
+  const payload = await response.json();
+  if (!response.ok || !payload.ok) throw new Error(payload.error || "Send blocked.");
   return payload;
 }

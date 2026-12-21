@@ -201,3 +201,32 @@ test('partial cache refreshes after a minute, including snapshots written before
   now += 60001;
   assert.equal((await (await gateway.fetch(request())).json()).cache.status, 'hit'); assert.equal(calls, 1);
 });
+
+test('agent offers preserve price evidence without inventing currency, totals or trusted links', async () => {
+  const item = { url: 'https://www.olx.ro/item', title: 'Telefon', price: '1.299,90 lei', currency: 'lei' };
+  const normalize = (overrides = {}, detail) => normalizeIntegrationListing({ ...item, ...overrides }, 'olx.ro', detail);
+  assert.deepEqual(normalize().offer, { amount: 1299.9, currency: 'RON', basis: 'search_card',
+    sourceUrl: item.url, uncertainties: ['availability_unknown'] });
+  assert.equal(normalize({ price: '49 €', currency: 'EUR' }).offer.currency, 'EUR');
+  assert.equal(normalize({ price: '49 €' }).offer.currency, null);
+  assert.equal(normalize({ price: '100 - 200 lei' }).offer.amount, null);
+  assert.equal(normalize({ price: '20 lei / lună' }).offer.amount, null);
+  const detail = normalize({}, { pricing: { itemPrice: 70 } });
+  assert.equal(detail.offer.basis, 'listing_detail');
+  assert.equal(detail.offer.currency, null);
+  for (const url of ['javascript:alert(1)', 'https://olx.ro.attacker.test/item', 'https://user@olx.ro/item', 'https://publi24.ro/item']) {
+    assert.equal(normalize({ url }).offer.sourceUrl, null);
+  }
+  let details = 0;
+  const result = await searchIntegration({ query: 'Telefon', sites: ['olx.ro','publi24.ro'], details: true,
+    material: 'any', category: 'any', limit: 3 }, {
+    search: async ({ site }) => {
+      if (site.key === 'publi24.ro') throw Error('offline');
+      return { items: [item, { ...item, url: 'https://other.invalid' }] };
+    },
+    details: async () => { details++; throw Error('offline'); }
+  });
+  assert.equal(details, 1);
+  assert.deepEqual(result.coverage, { requested: 2, succeeded: 1, failed: ['publi24.ro'], detailFailures: 1, returned: 2 });
+  assert.ok(result.items[0].offer.uncertainties.includes('detail_unavailable'));
+});

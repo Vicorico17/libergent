@@ -119,3 +119,32 @@ $$;
 drop trigger if exists deal_case_change_log on public.deal_cases;
 create trigger deal_case_change_log after insert or update on public.deal_cases
 for each row execute function public.log_deal_case_change();
+
+-- Serialize pilot sends per buyer across tabs, sessions and Worker instances.
+-- Returning NULL suppresses the insert. Same-key retries still read the ledger.
+create index if not exists deal_attempt_buyer_time on public.deal_send_attempts(user_id, created_at desc);
+create index if not exists deal_attempt_unresolved on public.deal_send_attempts(user_id, seller_phone)
+  where status in ('pending','unknown') or (status='accepted' and not history_saved);
+
+create or replace function public.guard_deal_send() returns trigger
+language plpgsql set search_path = pg_catalog, public as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended(new.user_id::text, 0));
+  if exists (
+    select 1 from public.deal_send_attempts a
+    where a.user_id = new.user_id and a.seller_phone = new.seller_phone
+      and (a.status in ('pending','unknown') or (a.status='accepted' and not a.history_saved)
+        or a.created_at > now() - interval '30 seconds'
+        or (a.message = new.message and a.created_at > now() - interval '24 hours'))
+  ) or (select count(*) from public.deal_send_attempts a
+        where a.user_id = new.user_id and a.created_at > now() - interval '24 hours') >= 20 then
+    return null;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists deal_send_guard on public.deal_send_attempts;
+create trigger deal_send_guard before insert on public.deal_send_attempts
+for each row execute function public.guard_deal_send();
+-- Worker includes this field to fail closed when the guard migration is missing.
+alter table public.deal_send_attempts add column if not exists guard_version smallint default 1;

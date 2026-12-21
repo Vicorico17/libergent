@@ -1,17 +1,18 @@
 "use client";
 
 import { useEffect, useState } from 'react';
+import { sellerCacheKey } from "@/lib/selling-scope";
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { postingText, type SellPhoto, type SellProduct } from '@/lib/selling';
 import { sellingMarketplaces } from '@/lib/selling-marketplaces';
 
 const button = 'inline-flex items-center justify-center gap-2 rounded-lg border border-black/20 px-4 py-3 text-sm font-bold hover:bg-[#FF4F8B] disabled:opacity-40';
 
-export function SellPostingQueue({ listing, photos, selected, handled, busy }: { listing: SellProduct; photos: SellPhoto[]; selected: string[]; handled: string[]; busy: boolean }) {
+export function SellPostingQueue({ scope, listing, photos, selected, handled, busy }: { scope: string; listing: SellProduct; photos: SellPhoto[]; selected: string[]; handled: string[]; busy: boolean }) {
   const fingerprint = JSON.stringify([listing, photos.map((photo) => [photo.name, photo.file?.size])]);
   const [initial] = useState(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem('libergent:sell-progress:v1') || 'null');
+      const saved = JSON.parse(localStorage.getItem(sellerCacheKey(scope, "progress")) || 'null');
       if (saved?.fingerprint === fingerprint) return saved;
     } catch { /* No saved progress on this device. */ }
     return {};
@@ -27,9 +28,9 @@ export function SellPostingQueue({ listing, photos, selected, handled, busy }: {
   const current = pending[0];
 
   useEffect(() => {
-    try { localStorage.setItem('libergent:sell-progress:v1', JSON.stringify({ fingerprint, completed, skipped, opened })); }
+    try { localStorage.setItem(sellerCacheKey(scope, "progress"), JSON.stringify({ fingerprint, completed, skipped, opened })); }
     catch { /* Posting can continue without local storage. */ }
-  }, [fingerprint, completed, skipped, opened]);
+  }, [scope, fingerprint, completed, skipped, opened]);
 
   async function copy(value: string) {
     try { await navigator.clipboard.writeText(value); setNotice('Copiat. Lipește în formularul platformei.'); }

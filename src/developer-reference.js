@@ -3,8 +3,18 @@ const nullableString = { type: ['string', 'null'] };
 const image = { type: 'object', required: ['url', 'sourceUrl', 'provenance'], properties: {
   url: { type: 'string', format: 'uri' }, sourceUrl: nullableString, provenance: { const: 'original_listing' }
 } };
+const windowUsage = { type: 'object', properties: {
+  limit: { type: 'integer' }, remaining: { type: 'integer' }, resetsAt: { type: 'string', format: 'date-time' }
+} };
+const quota = { type: 'object', description: 'Shared search requests after admission, including cache hits. No monetary value.',
+  properties: { minute: windowUsage, day: windowUsage } };
 const item = { type: 'object', required: ['url', 'source', 'title', 'price', 'currency', 'location', 'condition', 'description', 'mainImage', 'galleryImages', 'size', 'measurements', 'material', 'attributes', 'availability', 'lastVerifiedAt', 'detailStatus', 'classification'], properties: {
   url: nullableString, source: { type: 'string' }, title: nullableString, price: { type: ['number', 'string', 'null'], description: 'Structured amount when available; otherwise original price text. No inferred conversion.' }, currency: nullableString,
+  offer: { type: 'object', description: 'Listed item price only. Preserve uncertainty and cite sourceUrl.', properties: {
+    amount: { type: ['number', 'null'] }, currency: { enum: ['RON', 'EUR', null] },
+    basis: { enum: ['missing', 'listing_detail', 'search_card'] }, sourceUrl: nullableString,
+    uncertainties: { type: 'array', items: { type: 'string' } }
+  } },
   location: nullableString, condition: nullableString, description: nullableString, size: nullableString, measurements: nullableString, material: nullableString,
   mainImage: { anyOf: [image, { type: 'null' }] }, galleryImages: { type: 'array', items: image },
   attributes: { type: 'array', items: { type: 'object', properties: { label: { type: 'string' }, value: { type: 'string' } } } },
@@ -13,6 +23,11 @@ const item = { type: 'object', required: ['url', 'source', 'title', 'price', 'cu
 } };
 const envelope = { type: 'object', required: ['apiVersion', 'mode', 'searchedAt', 'expiresAt', 'partial', 'sources', 'inspectedCount', 'items'], properties: {
   apiVersion: { const: '1' }, mode: { enum: ['test', 'live'] }, simulated: { type: 'boolean' }, searchedAt: { type: 'string', format: 'date-time' }, expiresAt: { type: 'string', format: 'date-time' }, partial: { type: 'boolean' }, inspectedCount: { type: 'integer' },
+  quota,
+  coverage: { type: 'object', properties: {
+    requested: { type: 'integer' }, succeeded: { type: 'integer' }, failed: { type: 'array', items: { type: 'string' } },
+    detailFailures: { type: 'integer' }, returned: { type: 'integer' }, simulated: { type: 'boolean' }
+  } },
   cache: { type: 'object', properties: { status: { enum: ['hit', 'miss', 'coalesced'] }, ageSeconds: { type: 'integer' } } },
   sources: { type: 'array', items: { type: 'object', required: ['source', 'status', 'candidateCount'], properties: { source: { type: 'string' }, status: { enum: ['ok', 'failed'] }, candidateCount: { type: 'integer' }, error: { enum: ['timeout', 'source_unavailable'] }, simulated: { type: 'boolean' } } } },
   items: { type: 'array', items: { $ref: '#/components/schemas/Listing' } }
@@ -37,7 +52,7 @@ export const OPENAPI = {
     '/api/v1/sources': { get: { operationId: 'listSources', summary: 'List supported API sources', security: [], responses: { '200': response('Current API source allowlist, not a guarantee of uptime.', { type: 'object', properties: { apiVersion: { const: '1' }, sources: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, name: { type: 'string' } } } } } }) } } }
   },
   components: { securitySchemes: { ApiKey: { type: 'http', scheme: 'bearer', bearerFormat: 'lg_test_… or lg_live_…', description: 'Send the API key from your server. Never use a personal session or admin key.' } },
-    schemas: { Listing: item, SearchResponse: envelope, Error: { type: 'object', required: ['apiVersion', 'error'], properties: { apiVersion: { const: '1' }, error: { type: 'object', required: ['code'], properties: { code: { type: 'string' } } } } } }
+    schemas: { Listing: item, SearchResponse: envelope, Error: { type: 'object', required: ['apiVersion', 'error'], properties: { quota, apiVersion: { const: '1' }, error: { type: 'object', required: ['code'], properties: { code: { type: 'string' } } } } } }
   }
 };
 export function handleApiReference(request) {

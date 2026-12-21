@@ -19,6 +19,8 @@ head_sampling_rate = 1
 invocation_logs = false
 
 [vars]
+# Keep outbound WhatsApp paused until the ledger migration and controlled pilot.
+LIBERGENT_WHATSAPP_DISABLED = "1"
 IMAGE_SEARCH_LIMITS_ENABLED = "1"
 GROQ_VISION_MODEL = "qwen/qwen3.8-27b"
 SEARCH_CREDITS_ENABLED = "1"

@@ -22,11 +22,12 @@ function RouteTracker({ measurementId }: { measurementId: string }) {
       return;
     }
 
-    const query = searchParams.toString();
-    const pagePath = query ? `${pathname}?${query}` : pathname;
+    // Do not share search queries, auth parameters or fragments with analytics.
     window.gtag?.("config", measurementId, {
-      page_path: pagePath,
-      page_title: document.title,
+      page_path: pathname,
+      page_location: window.location.origin + pathname,
+      page_referrer: "",
+      page_title: pathname,
     });
   }, [measurementId, pathname, searchParams]);
 
@@ -50,7 +51,12 @@ export function GoogleAnalytics({ measurementId }: { measurementId?: string }) {
           function gtag(){dataLayer.push(arguments);}
           window.gtag = gtag;
           gtag('js', new Date());
-          gtag('config', '${measurementId}');
+          gtag('config', '${measurementId}', {
+            page_path: location.pathname,
+            page_location: location.origin + location.pathname,
+            page_referrer: '',
+            page_title: location.pathname
+          });
         `}
       </Script>
       <Suspense fallback={null}>

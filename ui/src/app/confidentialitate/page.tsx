@@ -57,7 +57,7 @@ export default function PrivacyPage() {
           </p>
           <div className="mt-10 space-y-8">
             {sections.map((section) => (
-              <section key={section.title}>
+              <section key={section.title} id={section.title.startsWith("4.") ? "cookie-uri" : undefined} className="scroll-mt-28">
                 <h2 className="text-lg font-semibold text-[#111111]">{section.title}</h2>
                 <p className="mt-2 text-sm leading-7 text-[#6B6B6B]">{section.body}</p>
               </section>

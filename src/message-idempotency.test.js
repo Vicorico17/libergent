@@ -56,11 +56,14 @@ test('one-off sends reserve atomically in PostgreSQL and isolate owners and requ
     return Response.json((await db.query('select * from deal_send_attempts where idempotency_key=$1 and user_id=$2', [key, userId])).rows);
   });
   const key = '33333333-3333-4333-8333-333333333333';
-  const request = (changes = {}, token = 'owner') => worker.fetch(new Request('https://app.test/api/whatsapp/send', {
+  const request = (changes = {}, token = 'owner', config = {}) => worker.fetch(new Request('https://app.test/api/whatsapp/send', {
     method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
     body: JSON.stringify({ idempotencyKey: key, target: '+40722123456', message: 'Hello', listing: { url: 'https://www.olx.ro/d/oferta/test.html' }, ...changes })
-  }), { SUPABASE_URL: 'https://db.test', SUPABASE_SECRET_KEY: 'test', OPENCLAW_BRIDGE_URL: 'https://bridge.test', OPENCLAW_BRIDGE_TOKEN: 'test' });
+  }), { SUPABASE_URL: 'https://db.test', SUPABASE_SECRET_KEY: 'test', OPENCLAW_BRIDGE_URL: 'https://bridge.test', OPENCLAW_BRIDGE_TOKEN: 'test', ...config });
   assert.equal((await request({ idempotencyKey: undefined })).status, 400);
+  assert.equal((await request({}, 'owner', { LIBERGENT_WHATSAPP_DISABLED: '1' })).status, 503);
+  assert.equal((await request({}, 'owner', { LIBERGENT_WHATSAPP_ALLOWLIST: '+40722123457' })).status, 403);
+  assert.equal(sends, 0);
   const concurrent = await Promise.all([request(), request()]);
   assert.ok(concurrent.some(response => response.status === 200));
   assert.ok(concurrent.every(response => [200, 409].includes(response.status)));
@@ -73,15 +76,42 @@ test('one-off sends reserve atomically in PostgreSQL and isolate owners and requ
   }
   assert.equal((await request({}, 'other')).status, 409);
   assert.equal(sends, 1);
+  assert.equal((await request({ message: 'x'.repeat(2001) })).status, 400);
+  const secondTab = { idempotencyKey: crypto.randomUUID() };
+  assert.equal((await request(secondTab)).status, 409);
+  assert.equal((await request({ ...secondTab, message: 'Too soon' })).status, 409);
+  await db.exec("update deal_send_attempts set created_at=now()-interval '2 minutes'");
+  assert.equal((await request(secondTab)).status, 409);
+  assert.equal(sends, 1);
   unknown = true;
-  const uncertain = { idempotencyKey: '44444444-4444-4444-8444-444444444444' };
+  const uncertain = { message: 'Another question', idempotencyKey: '44444444-4444-4444-8444-444444444444' };
   assert.equal((await request(uncertain)).status, 502);
   assert.equal((await request(uncertain)).status, 409);
   assert.equal(sends, 2);
+  await db.exec("update deal_send_attempts set created_at=now()-interval '2 days'");
+  assert.equal((await request({ ...secondTab, message: 'Unresolved attempt' })).status, 409);
   unavailable = true;
   assert.equal((await request({ idempotencyKey: '55555555-5555-4555-8555-555555555555' })).status, 503);
   assert.equal(sends, 2);
   await db.exec(migration);
   assert.equal((await db.query('select count(*)::int as count from deal_send_attempts')).rows[0].count, 2);
+  await db.exec(await readFile(new URL('../supabase/whatsapp_messages.sql', import.meta.url), 'utf8'));
+  const recover = await readFile(new URL('../scripts/reconcile-whatsapp.sql', import.meta.url), 'utf8');
+  const raw = { userId: other, attemptKey: uncertain.idempotencyKey, deliveryStatus: 'queued',
+    listing: { url: 'https://www.olx.ro/d/oferta/test.html' }, bridge: { result: { messageId: 'receipt' } } };
+  await db.query(`insert into whatsapp_messages(message_id,direction,from_number,to_number,text,received_at,raw)
+    values ('receipt','outbound','libergent-agent','+40722123456','Another question',now(),$1)`, [JSON.stringify(raw)]);
+  assert.equal((await db.query(recover)).rows.length, 0);
+  await db.query('update whatsapp_messages set raw=$1', [JSON.stringify({ ...raw, userId: owner })]);
+  assert.deepEqual((await db.query(recover)).rows, [{ idempotency_key: uncertain.idempotencyKey }]);
+  assert.equal((await db.query(recover)).rows.length, 0);
+  unavailable = false;
+  const recovered = await request(uncertain);
+  assert.equal((await recovered.json()).messageId, 'receipt');
+  assert.equal(sends, 2);
+  await db.exec(`insert into public.deal_send_attempts(idempotency_key,user_id,seller_phone,message,status,history_saved)
+    select gen_random_uuid(), '${owner}', '+407000000' || i, 'pilot', 'accepted', true from generate_series(1,20) as i;`);
+  assert.equal((await request({ target: '+40722123457', idempotencyKey: crypto.randomUUID() })).status, 409);
+  assert.equal(sends, 2);
   assert.equal((await db.query("select has_table_privilege('authenticated','deal_send_attempts','SELECT') as allowed")).rows[0].allowed, false);
 });

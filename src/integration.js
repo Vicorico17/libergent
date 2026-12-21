@@ -4,7 +4,7 @@ import { runSearch } from './search.js';
 import { getSite } from './sites.js';
 import { isPublicSearchQuery, isAdultProductQuery } from './search-policy.js';
 import { parseListingDetailsHtml } from './listing-details.js';
-import { normalizeIntegrationListing } from './integration-listings.js';
+import { listingLink, normalizeIntegrationListing } from './integration-listings.js';
 
 export const INTEGRATION_SOURCES = API_SOURCES;
 const TTL = 900000;
@@ -146,7 +146,7 @@ export async function searchIntegration(params, deps = {}) {
     while (cursor < candidates.length) {
       const index = cursor++; const { item, source } = candidates[index];
       let detail = {}, verifiedAt = null;
-      if (params.details && item.url) {
+      if (params.details && listingLink(item.url, source)) {
         try {
           const remaining = deadline - Date.now(); if (remaining <= 0) throw Error('timeout');
           detail = await bounded(signal => details(item.url, signal), Math.min(3000, remaining));
@@ -161,6 +161,10 @@ export async function searchIntegration(params, deps = {}) {
   const partial = sources.some(s => s.status !== 'ok') || listings.some(i => i.detailStatus === 'unavailable');
   return { apiVersion: '1', mode: 'live', searchedAt, expiresAt: new Date(Date.parse(searchedAt) + (partial ? PARTIAL_TTL : TTL)).toISOString(),
     partial,
+    coverage: { requested: sources.length, succeeded: sources.filter(s => s.status === 'ok').length,
+      failed: sources.filter(s => s.status !== 'ok').map(s => s.source),
+      detailFailures: listings.filter(item => item.detailStatus === 'unavailable').length,
+      returned: items.length },
     sources: sources.map(({ items, ...s }) => ({ ...s, candidateCount: items.length })),
     inspectedCount: listings.length, items };
 }
@@ -197,23 +201,29 @@ export class IntegrationGateway {
     try { params = parseIntegrationQuery(new URL(request.url), auth.config); }
     catch { return failure('invalid_parameters', 400); }
     const now = Date.now();
-    const retryAfter = await this.state.storage.transaction(async tx => {
+    const { retryAfter, quota } = await this.state.storage.transaction(async tx => {
       const current = await tx.get('usage') || {};
       const minute = Math.floor(now / 60000), day = Math.floor(now / 86400000);
       const minuteCount = current.minute === minute ? current.minuteCount : 0;
       const dayCount = current.day === day ? current.dayCount : 0;
-      if (minuteCount >= auth.config.perMinute || dayCount >= auth.config.perDay) return dayCount >= auth.config.perDay ? 86400 - Math.floor(now / 1000) % 86400 : 60 - Math.floor(now / 1000) % 60;
-      await tx.put('usage', { minute, day, minuteCount: minuteCount + 1, dayCount: dayCount + 1 });
-      return 0;
+      const retryAfter = dayCount >= auth.config.perDay ? 86400 - Math.floor(now / 1000) % 86400
+        : minuteCount >= auth.config.perMinute ? 60 - Math.floor(now / 1000) % 60 : 0;
+      const used = { minute, day, minuteCount: minuteCount + Number(!retryAfter), dayCount: dayCount + Number(!retryAfter) };
+      if (!retryAfter) await tx.put('usage', used);
+      const window = (limit, count, reset) => ({ limit, remaining: Math.max(0, limit - count), resetsAt: new Date(reset).toISOString() });
+      return { retryAfter, quota: {
+        minute: window(auth.config.perMinute, used.minuteCount, (minute + 1) * 60000),
+        day: window(auth.config.perDay, used.dayCount, (day + 1) * 86400000)
+      } };
     });
-    if (retryAfter) return failure('quota_exceeded', 429, { 'retry-after': String(retryAfter) });
+    if (retryAfter) return json({ apiVersion: '1', error: { code: 'quota_exceeded' }, quota }, 429, { 'retry-after': String(retryAfter) });
     const key = `cache:${await keyHash(JSON.stringify(params))}`;
     const cached = await this.state.storage.get(key);
-    if (cached && cacheExpiry(cached) > now) return json({ ...cached, expiresAt: new Date(cacheExpiry(cached)).toISOString(), cache: { status: 'hit', ageSeconds: Math.floor((now - Date.parse(cached.searchedAt)) / 1000) } });
+    if (cached && cacheExpiry(cached) > now && cached.items?.every(item => item.offer)) return json({ ...cached, quota, expiresAt: new Date(cacheExpiry(cached)).toISOString(), cache: { status: 'hit', ageSeconds: Math.floor((now - Date.parse(cached.searchedAt)) / 1000) } });
     let pending = this.inflight.get(key);
     const coalesced = Boolean(pending);
     if (!pending) {
-      if (this.inflight.size >= 2) return failure('busy', 429, { 'retry-after': '20' });
+      if (this.inflight.size >= 2) return json({ apiVersion: '1', error: { code: 'busy' }, quota }, 429, { 'retry-after': '20' });
       pending = (auth.config.mode === 'test' ? Promise.resolve(buildSandboxSearch(params)) : this.search(params)).then(async payload => {
         // Clamp older/custom search payloads too; partial outages should be retried soon.
         const expiresAt = cacheExpiry(payload);
@@ -236,7 +246,7 @@ export class IntegrationGateway {
       this.inflight.set(key, pending);
     }
     const payload = await pending;
-    return json({ ...payload, cache: { status: coalesced ? 'coalesced' : 'miss', ageSeconds: 0 } }, payload.sources.every(s => s.status === 'failed') ? 502 : 200);
+    return json({ ...payload, quota, cache: { status: coalesced ? 'coalesced' : 'miss', ageSeconds: 0 } }, payload.sources.every(s => s.status === 'failed') ? 502 : 200);
   }
   search(params) { configureScrapeCoordinator(this.env.SCRAPE_COORDINATOR); return searchIntegration(params); }
 }
@@ -248,5 +258,6 @@ export function buildSandboxSearch(params = { query: 'iphone 15', sites: ['olx.r
   const items = (params.category === 'any' || item.classification.category === params.category)
     && (params.material === 'any' || item.classification.material === params.material) ? [item] : [];
   return { apiVersion: '1', mode: 'test', simulated: true, searchedAt, expiresAt: new Date(Date.now() + TTL).toISOString(), partial: false,
+    coverage: { requested: params.sites.length, succeeded: 0, failed: [], detailFailures: 0, returned: items.length, simulated: true },
     sources: params.sites.map(source => ({ source, status: 'ok', candidateCount: 1, simulated: true })), inspectedCount: 1, items };
 }

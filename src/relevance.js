@@ -691,6 +691,10 @@ const CATEGORY_PRICE_FLOORS_RON = {
 };
 
 const TOKEN_VARIANTS = {
+  "1tb": ["1024gb"], "1024gb": ["1tb"],
+  "2tb": ["2048gb"], "2048gb": ["2tb"],
+  "4tb": ["4096gb"], "4096gb": ["4tb"],
+  "8tb": ["8192gb"], "8192gb": ["8tb"],
   padel: ["padla", "padeluto"],
   padla: ["padel"],
   husa: ["huse"],
@@ -1008,6 +1012,11 @@ function isPhoneBatteryHealthSignal(text, queryProfile, term) {
 function productIntentEvidence(text, title, queryProfile) {
   if (queryProfile.queryType !== "main_product") return text;
   const normalizedTitle = normalizeText(title);
+  // A product-led offer with an explicitly included accessory differs
+  // from a listing whose subject is the accessory itself.
+  if (/^(?:(?:vand|telefon|smartphone|laptop|apple|google|samsung)\s+)*(?:iphone|galaxy|pixel|macbook|ipad|thinkpad)\b/.test(normalizedTitle)) {
+    text = text.replace(/\b(?:cu|include|inclus|with|plus|bonus|cadou) (?:o |un )?(?:husa|folie|incarcator|cablu|charger|case|cutie)(?: si (?:husa|folie|incarcator|cablu|charger|case|cutie))*\b/g, " ");
+  }
   const streamingTitle = /^(?:(?:vand|media player|player|dispozitiv)\s+)*apple tv\b/.test(normalizedTitle);
   if (streamingTitle) return text.replace(/\b(?:cu|include|inclus|with) (?:telecomanda|remote)(?: siri)?\b/g, " ");
   const phoneTitle = /^(?:(?:vand|telefon|mobil|smartphone|apple)\s+)*(?:iphone\s*\d|(?:samsung\s*(?:galaxy\s*)?|galaxy\s*)[sa]\d)/.test(normalizedTitle);
@@ -1111,6 +1120,37 @@ function getMatchStats(title, text, queryProfile) {
   };
 }
 
+// Compare explicit title identities only. Description comparisons, broad
+// family queries and missing specs are not proof of a different model.
+const MODEL_FAMILIES = [
+  /\bedge\s*\d{2}(?:\s*(?:neo|pro|fusion|ultra))?\b/,
+  /\bipad\s*(?:mini|air|pro)\b/,
+  /\b(?:flip|charge)\s*\d+\b/,
+  /\beos\s*(r[135678]|r10|r50|r100)\b/,
+  /\bsony\s*(a[679]\d{0,3}[crs]?)\b/,
+  /\bnikon\s*(z\d{1,2})\b/,
+  /\b(?:submariner|datejust|daytona|yacht master|gmt master|explorer|speedmaster|seamaster)\b/,
+  /\b(?:neverfull|speedy|alma|pochette metis|onthego|birkin|kelly)\b/,
+  /\bpixel\s*\d{1,2}a?(?:\s*(?:pro|xl|fold))*(?=\b)/,
+  /\bredmi\s*note\s*\d{1,2}[a-z]?(?:\s*(?:pro|plus|ultra))*(?=\b)/,
+  /\b(?:rtx|gtx)\s*\d{3,4}(?:\s*(?:ti|super))*(?=\b)/,
+  /\bmacbook\s*(?:air|pro)\b/,
+  /\b(?:wh|wf)\s*\d{3,4}xm\d+\b/,
+  /\bmonitor\b[^0-9]{0,30}([1-5]\d)(?!\s*(?:hz|ms|w|cm)\b)(?:\s*(?:inch|inci))?\b/
+];
+
+function conflictingTitleModel(query, title) {
+  for (const pattern of MODEL_FAMILIES) {
+    const expected = query.match(pattern);
+    if (!expected) continue;
+    const listed = title.match(pattern);
+    if (!listed) continue;
+    const key = match => (match[1] || match[0]).replace(/\s/g, "");
+    if (key(expected) !== key(listed)) return true;
+  }
+  return false;
+}
+
 function detectModelVariantMismatch({ title, text, queryProfile }) {
   const normalizedTitle = normalizeText(title);
   const normalizedText = normalizeText(text);
@@ -1135,8 +1175,8 @@ function detectModelVariantMismatch({ title, text, queryProfile }) {
     : new Set([...titleTokens, ...textTokens]);
 
   function findStorageGb(value) {
-    return [...value.matchAll(/\b(64|128|256|512|1024)\s*(?:gb|g)\b/g)]
-      .map((match) => Number.parseInt(match[1], 10));
+    return [...value.matchAll(/\b(64|128|256|512|1024|2048|4096|8192)\s*(?:gb|g)\b(?!\s*ram)|\b([1248])\s*tb\b/g)]
+      .map(match => match[2] ? Number(match[2]) * 1024 : Number(match[1]));
   }
 
   function findIphoneModels(value) {
@@ -1147,6 +1187,37 @@ function detectModelVariantMismatch({ title, text, queryProfile }) {
   function findGalaxyModels(value) {
     return [...value.matchAll(/\b(?:samsung\s*(?:galaxy\s*)?|galaxy\s*)(s\d{2}|a\d{2}|z\s*flip\s*\d|z\s*fold\s*\d)\b/g)]
       .map((match) => normalizeText(match[1]));
+  }
+
+  const requested = queryProfile.normalized;
+  // Do not infer a production year from warranty or invoice dates.
+  if (/\b(?:macbook|laptop|thinkpad|iphone|ipad|watch|pixel|galaxy)\b/.test(requested)) {
+    const year = /\b20[12]\d\b/;
+    const requestedYear = requested.match(year)?.[0];
+    const titleYear = normalizedTitle.match(year)?.[0];
+    if (requestedYear && titleYear && requestedYear !== titleYear &&
+        !/\b(?:garantie|warranty|factura|achizitionat|cumparat|pana|valabil)\b/.test(normalizedTitle)) {
+      return { mismatch: true, reason: "model_year_mismatch" };
+    }
+  }
+  if (/\b(?:macbook|ipad|imac|mac mini|mac studio)\b/.test(requested)) {
+    const chip = /\bm[1-9](?:\s+(?:pro|max|ultra))?\b/;
+    const wanted = requested.match(chip)?.[0];
+    const present = normalizedTitle.match(chip)?.[0];
+    if (wanted && present && wanted !== present) return { mismatch: true, reason: "chip_mismatch" };
+  }
+  if (/\b(?:eos|sony|nikon)\b/.test(requested)) {
+    const revision = /\b(?:mark |mk ?)?(ii|iii|iv|vi|vii|viii)\b|\b(?:mark |mk ?)([2-8])\b/;
+    const version = value => {
+      const match = value.match(revision);
+      return match?.[2] || (match?.[1] && String(["", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii"].indexOf(match[1])));
+    };
+    const wanted = version(requested);
+    const present = version(normalizedTitle);
+    if (wanted && present && wanted !== present) return { mismatch: true, reason: "revision_mismatch" };
+  }
+  if (conflictingTitleModel(queryProfile.normalized, normalizedTitle)) {
+    return { mismatch: true, reason: "title_model_mismatch" };
   }
 
   const queryStorage = findStorageGb(queryProfile.normalized);
@@ -1272,6 +1343,34 @@ function getIntentType(negativeMatches, matchStats) {
   return firstNegative || "product";
 }
 
+// These nouns can be legitimate products in their own right. Restrict
+// accessory intent to a compatible host product and a leading noun. This
+// preserves both explicit part searches and product-first bundle titles.
+const COMPONENT_CONTEXTS = [
+  [/\bpat\b/, /^(?:lenjerie|cearsaf|saltea|somiera)\b/],
+  [/\b(?:trotineta|bicicleta)\b/, /^(?:roata|roti|ghidon|frana|maneta|anvelopa)\b/],
+  [/\b(?:ceas|watch|rolex|omega|cartier)\b/, /^(?:curea|bratara|cadran|mecanism|rotor|bezel|veriga)\b/],
+  [/\b(?:geanta|poseta|rucsac|neverfull|speedy|birkin|kelly)\b/, /^(?:curea|bareta|maner|lant|organizator|dustbag)\b/],
+  [/\b(?:laptop|macbook|thinkpad|iphone|ipad|galaxy|pixel)\b/, /^(?:display|ecran|tastatura|baterie|incarcator|touchpad|carcasa|placa de baza)\b/],
+  [/\b(?:chitara|vioara|violoncel|mandolina|ukulele|bas)\b/, /^(?:corzi|coarda|arcus|pene|pana|calus)\b/],
+  [/\b(?:pian|clapa|clape|orga|sintetizator)\b/, /^(?:pedala|pedale|banca|scaun)\b/],
+  [/\b(?:racheta|paleta|tastatura|chitara|vioara)\b/, /^(?:husa|huse|toc|tocuri)\b/],
+  [/\b(?:cort|prelata)\b/, /^(?:bete|tije|cuie|tarusi)\b/],
+  [/\b(?:frigider|congelator|espressor|aparat cafea|cuptor)\b/, /^(?:raft|sertar|tava|garnitura|filtru)\b/],
+  [/\bscaun\b/, /^(?:roti|role|piston|cotiere)\b/],
+  [/\bmasa\b/, /^(?:fata de masa|picioare|blat)\b/],
+  [/\b(?:casti|headphones|sennheiser|beyerdynamic|airpods|(?:wh|wf)\s*\d{3,4}xm\d+)\b/, /^(?:pernite|bureti|earpads|pads|earcups|banda de cap)\b/],
+  [/\b(?:rtx|gtx|placa video|gpu)\b/, /^(?:ventilator|ventilatoare|radiator|backplate)\b/],
+  [/\b(?:aparat foto|eos|dslr|mirrorless|sony a[679]|nikon z[0-9])\b/, /^(?:obiectiv|obiective|blitz|parasolar)\b/]
+];
+
+function leadsWithUnrequestedComponent(title, query) {
+  const subject = title.replace(/^(?:vand |ofer )?(?:set (?:de )?)?/, "");
+  return COMPONENT_CONTEXTS.some(([host, part]) =>
+    host.test(query) && part.test(subject) && !part.test(query) &&
+    !query.split(" ").includes(subject.split(" ")[0]));
+}
+
 function getListingType({ title, text, queryProfile, negativeMatches }) {
   const titleText = normalizeText(title);
   const titleTokens = new Set(tokenize(title));
@@ -1317,6 +1416,9 @@ function getListingType({ title, text, queryProfile, negativeMatches }) {
   }
   if (negativeMatches.some((match) => match.intent === "broken")) {
     return "broken_or_for_parts";
+  }
+  if (hasAnchor && leadsWithUnrequestedComponent(titleText, queryProfile.normalized)) {
+    return "spare_part";
   }
   if (queryProfile.queryType === "accessory" && hasAnchor && hasAccessoryHead) {
     return "accessory";
@@ -1496,6 +1598,25 @@ export function classifyListingIntent(item, query) {
   ].filter(Boolean).join(" "));
   const intentText = productIntentEvidence(text, title, queryProfile);
   let negativeMatches = findNegativeMatches(intentText, queryProfile);
+  // Explicit sales claims only. "Cu cutie", "nu este replica" and
+  // descriptions comparing alternatives are not counterfeit signals.
+  const titleEvidence = normalizeText(title);
+  const descriptionEvidence = normalizeText(item.description);
+  const claims = titleEvidence.replace(/\b(?:nu (?:este |e |sunt )?|fara |non |not (?:a )?)(?:replica|replici|fake|copie|imitatie)\b/g, "");
+  const replica = /\b(?:replica|replici|fake|imitatie|contrafacut[a]?|superclone|copie 1 1)\b/;
+  const declaredReplica = replica.test(claims) ||
+    /^(?:(?:produsul|ceasul|geanta|telefonul) (?:este|e) |vand )?(?:replica|fake|imitatie|copie 1 1)\b/.test(descriptionEvidence);
+  if (declaredReplica && !replica.test(queryProfile.normalized) &&
+      /\b(?:ceas|watch|rolex|omega|cartier|geanta|poseta|vuitton|gucci|hermes|chanel|iphone|galaxy|airpods|macbook|ipad|telefon)\b/.test(queryProfile.normalized)) {
+    negativeMatches.push({ intent: "commercial", term: "declared_replica" });
+  }
+  const packaging = /\b(?:cutie|cutia|ambalaj|box|packaging)\b/;
+  const packagingEvidence = (titleEvidence + " " + descriptionEvidence)
+    .replace(/\b(?:lipseste|nu vand|nu este|nu e|nu se vinde) (?:doar|numai) (?:cutia|cutie|ambalajul|ambalaj)\b/g, "");
+  if (!packaging.test(queryProfile.normalized) &&
+      /\b(?:(?:doar|numai|exclusiv) (?:cutia|cutie|ambalajul|ambalaj)|(?:cutie|cutia) goala|box only|empty box)\b/.test(packagingEvidence)) {
+    negativeMatches.push({ intent: "commercial", term: "packaging_only" });
+  }
   const printedMedia = /\b(book|books|carte|carti|ghid|guide|manual|manuale)\b/;
   const hardwareCategories = new Set(["phone", "tablet", "computer", "tv", "streaming_device", "console", "washing_machine", "kitchen"]);
   if (hardwareCategories.has(queryProfile.understanding.category) &&

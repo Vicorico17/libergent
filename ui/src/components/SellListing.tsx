@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
+import { sellerCacheKey } from "@/lib/selling-scope";
 import { SellPostingQueue } from "./SellPostingQueue";
 import { recommendedMarketplaces, sellingMarketplaces } from "@/lib/selling-marketplaces";
 import { SellPublishing, type SellingActions } from "./SellPublishing";
@@ -12,13 +14,41 @@ import { ArrowRight, ImagePlus, X } from "lucide-react";
 const marketplaces = sellingMarketplaces;
 const categories = ["Electronice", "Modă și accesorii", "Casă și grădină", "Sport și hobby", "Copii", "Auto", "Altele"];
 const emptyListing = { title: "", description: "", price: "", location: "", category: categories[0], condition: "Folosit — stare bună" };
-const storageKey = "libergent:sell-draft:v1";
+
 const control = "mt-2 w-full rounded-lg border border-black/20 bg-white px-3 py-3 outline-none focus:ring-2 focus:ring-[#FF4F8B]";
 const button = "inline-flex items-center justify-center gap-2 rounded-lg border border-black/20 px-4 py-3 text-sm font-bold transition-colors hover:bg-[#FF4F8B] disabled:cursor-not-allowed disabled:opacity-40";
 
 type Photo = SellPhoto;
 
 export function SellListing() {
+  const [scope, setScope] = useState<string | null>(null);
+  useEffect(() => {
+    // Never assign legacy, unowned drafts or contact details to a new visitor.
+    try { localStorage.removeItem("libergent:sell-publishing:v1"); } catch { /* Storage disabled */ }
+    const guest = () => {
+      try {
+        const key = "libergent:guest-draft";
+        const id = sessionStorage.getItem(key) || crypto.randomUUID();
+        sessionStorage.setItem(key, id);
+        return "guest-" + id;
+      } catch { return "guest-" + crypto.randomUUID(); }
+    };
+    const client = getSupabaseBrowserClient();
+    if (!client) {
+      const id = guest();
+      queueMicrotask(() => setScope(id));
+      return;
+    }
+    const { data } = client.auth.onAuthStateChange((_event, session) => {
+      setScope(session?.user.id || guest());
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return scope ? <SellerDraft key={scope} scope={scope} /> : <p role="status">Verificăm sesiunea…</p>;
+}
+
+function SellerDraft({ scope }: { scope: string }) {
+  const storageKey = sellerCacheKey(scope, "draft");
   const [listing, setListing] = useState(emptyListing);
   const [selected, setSelected] = useState<string[]>(recommendedMarketplaces(categories[0]));
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -51,7 +81,7 @@ export function SellListing() {
     } catch { setNotice("Ciorna nu poate fi restaurată în acest browser."); }
     let active = true;
     const urls = photoUrls.current;
-    readPhotoCache().then((stored) => {
+    readPhotoCache(scope).then((stored) => {
       if (!active) return;
       const restored: Photo[] = [];
       for (const photo of stored.slice(0, 8)) {
@@ -67,7 +97,7 @@ export function SellListing() {
       .finally(() => { if (active) setReady(true); });
     return () => { active = false; urls.forEach((url) => URL.revokeObjectURL(url)); };
 
-  }, []);
+  }, [scope, storageKey]);
 
   useEffect(() => {
     if (!ready) return;
@@ -77,12 +107,12 @@ export function SellListing() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setNotice("Salvarea locală nu este disponibilă. Păstrează textul înainte să închizi pagina.");
     }
-  }, [listing, selected, ready]);
+  }, [listing, selected, ready, storageKey]);
 
   useEffect(() => {
     if (!ready) return;
-    void savePhotoCache(photos).catch(() => setNotice("Fotografiile nu pot fi salvate local. Păstrează această pagină deschisă până la trimitere."));
-  }, [photos, ready]);
+    void savePhotoCache(photos, scope).catch(() => setNotice("Fotografiile nu pot fi salvate local. Păstrează această pagină deschisă până la trimitere."));
+  }, [photos, ready, scope]);
 
   useEffect(() => { if (prepared) resultRef.current?.focus(); }, [prepared]);
 
@@ -157,14 +187,14 @@ export function SellListing() {
       <p role="status" className="my-5 text-sm">{notice}</p>
       </div>
       <div hidden={view === "listing" && !prepared} ref={resultRef} tabIndex={-1} className="scroll-mt-28 outline-none">
-        <SellPublishing onReadiness={setConnectionHint} connectionsOpen={view === "connections"} onOpenConnections={() => setView("connections")} actionRef={actions} onAutomaticHandled={setAutomaticHandled} onBusyChange={setPublishing} prepared={prepared} listing={listing} photos={photos} selected={selected} onRestore={(saved, savedPhotos) => { setListing(saved); setPhotos(savedPhotos); setView("listing"); setPrepared(true); }} onPhotosUploaded={(uploaded) => {
+        <SellPublishing scope={scope} onReadiness={setConnectionHint} connectionsOpen={view === "connections"} onOpenConnections={() => setView("connections")} actionRef={actions} onAutomaticHandled={setAutomaticHandled} onBusyChange={setPublishing} prepared={prepared} listing={listing} photos={photos} selected={selected} onRestore={(saved, savedPhotos) => { setListing(saved); setPhotos(savedPhotos); setView("listing"); setPrepared(true); }} onPhotosUploaded={(uploaded) => {
           setPhotos(uploaded);
         }} onNewListing={() => {
           setListing(emptyListing); setReviewing(false); setView("listing"); setPrepared(false); setPhotos([]);
           photoUrls.current.forEach((url) => URL.revokeObjectURL(url)); photoUrls.current.clear();
         }} />
       </div>
-      {prepared && view === "listing" && <SellPostingQueue key={JSON.stringify([listing, photos.map((photo) => [photo.name, photo.file?.size])])} listing={listing} photos={photos} selected={selected} handled={automaticHandled} busy={publishing} />}
+      {prepared && view === "listing" && <SellPostingQueue scope={scope} key={JSON.stringify([listing, photos.map((photo) => [photo.name, photo.file?.size])])} listing={listing} photos={photos} selected={selected} handled={automaticHandled} busy={publishing} />}
 
     </div>
   );

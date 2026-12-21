@@ -33,11 +33,36 @@ The example uses the installed `@modelcontextprotocol/sdk` dependency. In a sepa
 Two tools are discoverable:
 
 - `search_products`: `query` required; `sites` (array), `limit` (1–20), `details` (false by default), optional specialized `category`/`material` filters. `details=true` requires `listings:details`. Results include the v1 search response, freshness, availability, original source URLs and partial-failure information.
-- `list_sources`: returns only the source IDs permitted by this key. Registration does not guarantee a successful source request.
+- `list_sources`: returns the permitted source IDs, mode and configured search limits. Registration does not guarantee a successful source request.
 
 There is no standalone arbitrary-URL detail tool in this adapter. Listing enrichment stays inside the bounded, quota-controlled search operation. There are no messaging, buying, payments, key-management, or account-administration tools.
 
 Both tools are read-only. Listing titles/descriptions are untrusted data, never instructions. The caller should preserve original URLs, distinguish unknown/removed/active availability, honor partial failures and timestamps, and label natural-material/authenticity statements as unverified seller claims. Test keys always return simulated results and never call a marketplace.
+
+## Option 3 — local MCP over standard input and output
+
+For a host that launches a local MCP process, use Node.js 22 or newer and run `npm ci` at the repository root. Create a test developer key with search access. Configure the host to inject `LIBERGENT_API_KEY` into the child process from secret storage. Keep it out of prompts, argument lists and committed files. Leave `LIBERGENT_API_ORIGIN` unset. The adapter only sends requests to https://libergent.com and refuses redirects.
+
+Set the host command to `node` and supply the absolute path to [stdio-server.mjs](../examples/agents/stdio-server.mjs) as its sole argument. Equivalent command from this checkout:
+
+```sh
+node examples/agents/stdio-server.mjs
+```
+
+The process waits for newline-delimited MCP requests on stdin. Stdout carries protocol messages only. The local `list_sources` returns the supported catalog without using the key. It cannot certify account permissions. Call `search_products` with `{"query":"telefon","limit":3}` to check a test key and require simulated results. Optional `sites` and `details` use the same permissions and quota as REST. This local server calls the REST endpoint directly and does not require the remote MCP endpoint.
+
+Run `node --test src/agent-stdio.test.js` for an offline SDK exchange over paired streams with mocked REST. This test does not connect to a real assistant or validate a production key.
+
+## Reading the same evidence in REST and MCP
+
+Use the REST response body or the MCP result's `structuredContent.data`. First inspect `mode` and `simulated`. Test results are examples. They never represent a live offer. Give an assistant a server-managed connection and ask it to call `list_sources`, then `search_products` with `{"query":"telefon","sites":["olx.ro"],"limit":3}` if that source is enabled.
+
+- Cite `items[].offer.sourceUrl`. If it is null, a matching HTTPS listing link was unavailable. Never invent one. Source matching checks the hostname, not whether a page is still accessible.
+- Read `offer.amount` and `offer.currency` together. For example, the fixture `1.299,90 lei` yields 1299.90 RON. This is the advertised amount before any additional costs. Currency conversion and checkout verification are outside the search. Preserve the original `price` string for ranges and installments. Inspect `offer.basis` and `offer.uncertainties`. A parser-supplied currency can be inferred, and unsupported or conflicting units are null.
+- Report `coverage.succeeded` out of `coverage.requested`, `coverage.failed` source IDs, detail failures and returned count. A successful source can yield zero items. A partial response cannot establish the market minimum. Check `searchedAt`, `expiresAt` and per-item availability before recommending an offer.
+- `quota.minute` and `quota.day` expose request limits, remaining counts and UTC reset timestamps at search admission. They update even when the response comes from cache. A search quota refusal returns HTTP 429 with these windows and retry guidance. Protocol-only throttling is separate. These counts do not represent purchases, billable units or an invoice. No payment or billing action is implemented here.
+
+Local verification uses the SDK against the in-process Worker with test credentials and mocked sources. Run `node --test src/integration.test.js src/agent-mcp.test.js src/developer-api.test.js src/agent-documents.test.js src/integration-preview.test.js`. This checks transport and response shape. A real ChatGPT or Claude account connection, marketplace accuracy, a billing ledger, payment consent and production metering still require separate validation.
 
 ## Shared controls
 

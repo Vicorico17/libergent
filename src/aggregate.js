@@ -4,7 +4,7 @@ import { productCondition } from "./product-condition.js";
 import { isAdultProductQuery, isPornographicQuery } from "./search-policy.js";
 import { normalizeListing } from "./normalize.js";
 import { classifyListingIntent, getQueryBrandTerms, tokenize } from "./relevance.js";
-import { classifyMarketSegment, classifyOfferKind, canCompareRetailOffers } from "./market-segment.js";
+import { classifyMarketSegment, classifyOfferKind, canCompareRetailOffers, configurationKey } from "./market-segment.js";
 import { understandMarketplaceQuery } from "./query-understanding.js";
 import { buildListingProximity, publicViewerLocation, resolveViewerLocation } from "./location-intelligence.js";
 
@@ -969,19 +969,8 @@ function semanticMatchTier(item) {
 
 function comparableRetailOffer(used, retail) {
   if (!used) return true;
-  if (used.queryCategory !== "phone") return true;
-  const config = item => {
-    const title = stripDiacritics(String(item.title || "").toLowerCase());
-    const model = title.match(/\b(iphone\s*\d{1,2}e?|(?:samsung\s*(?:galaxy\s*)?|galaxy\s*)[sa]\d{2})\b((?:\s+(?:pro|max|mini|plus|ultra)\b)*)/);
-    const capacity = title.match(/\b(\d+)\s*(gb|tb)\b/);
-    return model && capacity ? {
-      model: (model[1] + model[2]).replace(/(?:samsung|galaxy)\s*/g, "").replace(/\s+/g, ""),
-      storage: Number(capacity[1]) * (capacity[2] === "tb" ? 1024 : 1)
-    } : null;
-  };
-  const usedConfig = config(used);
-  const retailConfig = config(retail);
-  return Boolean(usedConfig && retailConfig && usedConfig.model === retailConfig.model && usedConfig.storage === retailConfig.storage);
+  if (configurationKey(used) === undefined && configurationKey(retail) === undefined) return true;
+  return canCompareRetailOffers(used, retail);
 }
 
 function buildPriceIntelligence({ usedMedianPriceRon, newMedianPriceRon, globalMedianPriceRon, usedPricedItems, newPricedItems, allPricedItems, bestUsedOffer, bestNewBenchmark }) {
@@ -1106,18 +1095,6 @@ export function aggregateMarketplaceResults(results, { condition = "any", maxPri
       ...item,
       offerScore: scoreOffer(item, result.query, medianPriceRon, condition)
     }));
-    const bestOffer = scoredItems.length
-      ? scoredItems.reduce((best, item) => {
-          if (!best) {
-            return item;
-          }
-          if (item.offerScore !== best.offerScore) {
-            return item.offerScore > best.offerScore ? item : best;
-          }
-          return safePriceForTieBreak(item.priceRon) < safePriceForTieBreak(best.priceRon) ? item : best;
-        }, null)
-      : null;
-
     return {
       ...result,
       rawItemCount: parsedItemCount,
@@ -1133,7 +1110,7 @@ export function aggregateMarketplaceResults(results, { condition = "any", maxPri
       secondaryMatches,
       excludedItemCount: relatedAccessories.length + partsAndRepair.length + wantedAds.length + secondaryMatches.length,
       lowest,
-      bestOffer
+      bestOffer: null
     };
   });
 
@@ -1159,8 +1136,29 @@ export function aggregateMarketplaceResults(results, { condition = "any", maxPri
   const usedMedianPriceRon = median(usedPricedItems.map((item) => item.priceRon));
   const newMedianPriceRon = median(newPricedItems.map((item) => item.priceRon));
   const medianContext = { usedMedianPriceRon, newMedianPriceRon, globalMedianPriceRon };
+  // Group by explicit configuration before scoring. An ambiguous listing
+  // gets a singleton pool and cannot contribute to other listings' medians.
+  const pools = new Map();
+  const configurationByTitle = new Map();
+  const poolKey = item => {
+    const identity = item.queryCategory + ":" + item.title;
+    if (!configurationByTitle.has(identity)) configurationByTitle.set(identity, configurationKey(item));
+    const config = configurationByTitle.get(identity);
+    if (config === undefined) return undefined;
+    return classifyOfferKind(item) + ":" + (config ?? "listing:" + itemRankKey(item));
+  };
+  for (const item of allScoredItems) {
+    const key = poolKey(item);
+    if (key === undefined) continue;
+    if (!pools.has(key)) pools.set(key, []);
+    if (item.priceRon > 0) pools.get(key).push(item.priceRon);
+  }
   const allBestCandidates = allScoredItems.map((item) => {
-    const referenceMedianRon = getComparableReferenceMedian(item, allScoredItems, medianContext);
+    const key = poolKey(item);
+    const prices = pools.get(key);
+    const referenceMedianRon = prices
+      ? (prices.length >= 2 || (configurationKey(item) && classifyOfferKind(item) === "new") ? median(prices) : null)
+      : getComparableReferenceMedian(item, allScoredItems, medianContext);
     const enrichedItem = enrichItemWithDealIntelligence(item, referenceMedianRon, condition);
     const proximity = buildListingProximity(enrichedItem, viewerLocation);
     const baseScore = scoreGlobalRecommendation(enrichedItem, referenceMedianRon, condition);
@@ -1186,6 +1184,7 @@ export function aggregateMarketplaceResults(results, { condition = "any", maxPri
       ...item,
       rank: index + 1
     }));
+  const comparisonKey = item => poolKey(item) ?? item.comparableKey;
   const comparisonPools = new Map();
   const allPoolsBySegment = new Map();
   for (const item of rankedBaseCandidates) {
@@ -1195,8 +1194,8 @@ export function aggregateMarketplaceResults(results, { condition = "any", maxPri
     const allPool = allPoolsBySegment.get(allKey) || [];
     allPool.push(item);
     allPoolsBySegment.set(allKey, allPool);
-    if (item.comparableKey) {
-      const key = `${segment}:key:${item.comparableKey}`;
+    if (comparisonKey(item)) {
+      const key = `${segment}:key:${comparisonKey(item)}`;
       const keyPool = comparisonPools.get(key) || [];
       keyPool.push(item);
       comparisonPools.set(key, keyPool);
@@ -1206,9 +1205,9 @@ export function aggregateMarketplaceResults(results, { condition = "any", maxPri
   const getComparisonContext = (item) => {
     if (item.queryCategory === "vehicle") return null;
     const segment = classifyOfferKind(item);
-    const key = item.comparableKey ? `${segment}:key:${item.comparableKey}` : `${segment}:all`;
+    const key = comparisonKey(item) ? `${segment}:key:${comparisonKey(item)}` : `${segment}:all`;
     if (comparisonContexts.has(key)) return comparisonContexts.get(key);
-    const pool = item.comparableKey ? comparisonPools.get(key) || [] : allPoolsBySegment.get(key) || [];
+    const pool = comparisonKey(item) ? comparisonPools.get(key) || [] : allPoolsBySegment.get(key) || [];
     const context = {
       pricedPoolCount: pool.reduce((count, candidate) => count + (Number.isFinite(candidate.priceRon) && candidate.priceRon > 0 ? 1 : 0), 0),
       marketplaceCount: new Set(pool.map((candidate) => candidate.site).filter(Boolean)).size,
@@ -1220,8 +1219,8 @@ export function aggregateMarketplaceResults(results, { condition = "any", maxPri
   const rankedCandidates = rankedBaseCandidates.map((item) => {
     const comparisonContext = getComparisonContext(item);
     const comparisonPool = comparisonContext
-      ? (item.comparableKey
-        ? comparisonPools.get(`${classifyOfferKind(item)}:key:${item.comparableKey}`) || []
+      ? (comparisonKey(item)
+        ? comparisonPools.get(`${classifyOfferKind(item)}:key:${comparisonKey(item)}`) || []
         : allPoolsBySegment.get(`${classifyOfferKind(item)}:all`) || [])
       : rankedBaseCandidates.filter((candidate) => isComparableCandidate(item, candidate));
     const pricedComparisonCount = comparisonContext?.pricedPoolCount ?? comparisonPool.filter(
@@ -1262,23 +1261,6 @@ export function aggregateMarketplaceResults(results, { condition = "any", maxPri
       ].filter((reason, index, reasons) => reasons.indexOf(reason) === index).slice(0, 10)
     };
   });
-  const rankByKey = new Map(rankedCandidates.map((item) => [itemRankKey(item), item]));
-  const rankedResults = dedupedResults.map((result) => {
-    if (!result.ok) {
-      return result;
-    }
-
-    return {
-      ...result,
-      items: result.items
-        .map((item) => rankByKey.get(itemRankKey({ ...item, site: result.site })) || item)
-        .sort((a, b) => {
-          const aRank = Number.isFinite(a.rank) ? a.rank : Number.POSITIVE_INFINITY;
-          const bRank = Number.isFinite(b.rank) ? b.rank : Number.POSITIVE_INFINITY;
-          return aRank - bRank;
-        })
-    };
-  });
   // Keep the full market sample for price intelligence and retail comparisons.
   // Buying decisions, however, must satisfy the user's constraints in every client.
   const eligibleCandidates = rankedCandidates.filter((item) =>
@@ -1287,6 +1269,29 @@ export function aggregateMarketplaceResults(results, { condition = "any", maxPri
   );
   const saferCandidates = eligibleCandidates.filter((item) => !item.riskFlags?.some((flag) => flag.severity === "bad"));
   const bestOffer = saferCandidates[0] || eligibleCandidates[0] || null;
+  // Choose per-source winners from the same constrained, deduplicated
+  // ordering as the global recommendation. Keep market samples intact.
+  const safer = new Set(saferCandidates);
+  const eligible = new Set(eligibleCandidates);
+  const rankByKey = new Map(rankedCandidates.map((item) => [itemRankKey(item), item]));
+  const rankedResults = dedupedResults.map((result) => {
+    if (!result.ok) {
+      return result;
+    }
+
+    const items = result.items
+      .map((item) => rankByKey.get(itemRankKey({ ...item, site: result.site })) || item)
+      .sort((a, b) => {
+        const aRank = Number.isFinite(a.rank) ? a.rank : Number.POSITIVE_INFINITY;
+        const bRank = Number.isFinite(b.rank) ? b.rank : Number.POSITIVE_INFINITY;
+        return aRank - bRank;
+      });
+    return {
+      ...result,
+      items,
+      bestOffer: items.find(item => safer.has(item)) || items.find(item => eligible.has(item)) || null
+    };
+  });
   const bestUsedOffer = saferCandidates.find((item) => item.offerKind === "used")
     || eligibleCandidates.find((item) => item.offerKind === "used")
     || null;
@@ -1326,13 +1331,19 @@ export function aggregateMarketplaceResults(results, { condition = "any", maxPri
   const queryMismatchListings = successfulResults.reduce((sum, result) => sum + (result.queryMismatchItemCount || 0), 0);
   const includedListings = successfulResults.reduce((sum, result) => sum + result.items.length, 0);
   const excludedListings = successfulResults.reduce((sum, result) => sum + (result.excludedItemCount || 0), 0);
+  const anchor = bestUsedOffer || bestOffer;
+  const config = configurationKey(anchor);
+  const matchingUsed = config === undefined ? usedPricedItems : usedPricedItems.filter(item => config && configurationKey(item) === config);
+  const matchingNew = config === undefined ? newPricedItems : newPricedItems.filter(item => config && configurationKey(item) === config);
+  const usedReference = config === undefined ? usedMedianPriceRon :
+    matchingUsed.length >= 2 ? median(matchingUsed.map(item => item.priceRon)) : null;
   const basePriceIntelligence = buildPriceIntelligence({
-    usedMedianPriceRon,
-    newMedianPriceRon,
-    globalMedianPriceRon,
-    usedPricedItems,
-    newPricedItems,
-    allPricedItems,
+    usedMedianPriceRon: usedReference,
+    newMedianPriceRon: config === undefined ? newMedianPriceRon : median(matchingNew.map(item => item.priceRon)),
+    globalMedianPriceRon: config === undefined ? globalMedianPriceRon : null,
+    usedPricedItems: matchingUsed,
+    newPricedItems: matchingNew,
+    allPricedItems: config === undefined ? allPricedItems : [...matchingUsed, ...matchingNew],
     bestUsedOffer,
     bestNewBenchmark
   });
@@ -1349,7 +1360,7 @@ export function aggregateMarketplaceResults(results, { condition = "any", maxPri
         savingsVsNewPct: null,
         comparable: false
       }
-    : { ...basePriceIntelligence, comparable: true };
+    : { ...basePriceIntelligence, comparable: config === undefined || usedReference !== null || basePriceIntelligence.savingsVsNewPct !== null };
 
   return {
     results: rankedResults,

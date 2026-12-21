@@ -40,3 +40,6 @@ jobs:
 
       - name: Build UI
         run: npm --prefix ui run build
+
+      - name: Test search in Chrome against offline fixtures
+        run: npm run test:browser

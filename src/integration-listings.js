@@ -34,16 +34,52 @@ export function classifyFur(item) {
 }
 const nullable = (v) => v === undefined || v === null || v === '' ? null : v;
 const image = (url, listingUrl) => ({ url, sourceUrl: listingUrl, provenance: 'original_listing' });
+export function listingLink(value, source) {
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:' && !url.username && !url.password && !url.port &&
+        (url.hostname === source || url.hostname === 'www.' + source)) return url.href;
+  } catch { /* Missing or malformed source link. */ }
+  return null;
+}
+
+// Parse only a single unambiguous listed price. Keep original strings in v1.
+function offerEvidence(listing, basis) {
+  const raw = listing.price;
+  const text = typeof raw === 'string' ? raw.trim() : '';
+  const unit = value => {
+    const code = String(value || '').trim().toLowerCase();
+    return ['ron', 'lei'].includes(code) ? 'RON' : ['eur', '€'].includes(code) ? 'EUR' : null;
+  };
+  const match = /^(\d{1,3}(?:[.\s]\d{3})+|\d+)(?:([,.])(\d{1,2}))?\s*(lei|ron|eur|€)?$/iu.exec(text);
+  const number = typeof raw === 'number' ? raw : match && !(match[2] === '.' && match[1].includes('.'))
+    ? Number(match[1].replace(/[.\s]/g, '') + '.' + (match[3] || '0')) : null;
+  const amount = Number.isFinite(number) && number > 0 && number <= Number.MAX_SAFE_INTEGER / 100 ? number : null;
+  const explicit = unit(match?.[4]);
+  const reported = unit(listing.currency);
+  const conflict = explicit && listing.currency && explicit !== reported;
+  const currency = conflict ? null : explicit || reported;
+  const uncertainties = [];
+  if (basis === 'search_card' && !explicit && reported) uncertainties.push('currency_from_parser');
+  if (!amount) uncertainties.push('price_unavailable_or_ambiguous');
+  if (!currency) uncertainties.push(conflict ? 'currency_conflict' : 'currency_unknown');
+  if (!listing.url) uncertainties.push('source_link_unavailable');
+  if (listing.availability !== 'active') uncertainties.push('availability_' + listing.availability);
+  if (listing.detailStatus === 'unavailable') uncertainties.push('detail_unavailable');
+  return { amount, currency, basis, sourceUrl: listing.url, uncertainties };
+}
+
 export function normalizeIntegrationListing(item, source, detail = {}, verifiedAt = null) {
   const attributes = detail.attributes || [];
   const attr = (pattern) => nullable(attributes.find(a => pattern.test(fold(a.label)))?.value);
-  const url = nullable(item.url);
+  const url = listingLink(item.url, source);
+  const hasDetailPrice = nullable(detail.pricing?.itemPrice) !== null;
   const images = [...new Set([item.imageUrl, ...(item.imageUrls || []), ...(detail.images || [])]
     .filter(v => typeof v === 'string' && /^https:\/\//.test(v)))];
   const listing = {
     url, source, title: nullable(detail.title || item.title),
-    price: nullable(detail.pricing?.itemPrice ?? item.price),
-    currency: nullable(detail.pricing?.currency || item.currency),
+    price: nullable(hasDetailPrice ? detail.pricing.itemPrice : item.price),
+    currency: nullable(hasDetailPrice ? detail.pricing.currency : item.currency),
     location: nullable(detail.location || item.location), condition: nullable(detail.condition || item.condition),
     description: nullable(detail.description || item.description),
     mainImage: images.length ? image(images[0], url) : null,
@@ -54,6 +90,7 @@ export function normalizeIntegrationListing(item, source, detail = {}, verifiedA
       : verifiedAt && detail.availability === 'InStock' ? 'active' : 'unknown',
     lastVerifiedAt: verifiedAt, detailStatus: detail.status || 'not_requested'
   };
+  listing.offer = offerEvidence(listing, listing.price === null ? 'missing' : hasDetailPrice ? 'listing_detail' : 'search_card');
   listing.classification = classifyFur(listing);
   return listing;
 }

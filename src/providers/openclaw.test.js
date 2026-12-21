@@ -1,28 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import worker from "../worker.js";
 import { sendWhatsAppViaOpenClaw } from "./openclaw.js";
 
-test("sends a normalized Romanian WhatsApp message through the bridge", async () => {
-  let request;
-  const result = await sendWhatsAppViaOpenClaw({
-    target: "0722 123 456",
-    message: "Salut",
-    env: { OPENCLAW_BRIDGE_URL: "https://bridge.example", OPENCLAW_BRIDGE_TOKEN: "secret" },
-    fetchImpl: async (url, init) => {
-      request = { url, init };
-      return new Response(JSON.stringify({ ok: true }), { status: 200 });
-    }
+test("provider cannot send directly with a bridge token", async t => {
+  const env = { OPENCLAW_BRIDGE_URL: "https://bridge.example", OPENCLAW_BRIDGE_TOKEN: "test" };
+  const input = { target: "0722 123 456", message: "Salut", env };
+  t.mock.method(globalThis, "fetch", () => assert.fail("unexpected network call"));
+  await assert.rejects(sendWhatsAppViaOpenClaw(input), /access token/);
+  const route = t.mock.method(worker, "fetch", async request => {
+    assert.equal(new URL(request.url).pathname, "/api/whatsapp/send");
+    assert.equal(request.headers.get("authorization"), "Bearer user");
+    assert.equal((await request.json()).idempotencyKey, "test-key");
+    return Response.json({ error: "Send blocked." }, { status: 409 });
   });
-
-  assert.equal(result.ok, true);
-  assert.equal(request.url, "https://bridge.example/whatsapp/send");
-  assert.equal(request.init.headers.Authorization, "Bearer secret");
-  assert.match(request.init.body, /\+40722123456/);
-});
-
-test("requires bridge configuration", async () => {
-  await assert.rejects(
-    () => sendWhatsAppViaOpenClaw({ target: "+40722123456", message: "Salut", env: {} }),
-    /not configured/
-  );
+  await assert.rejects(sendWhatsAppViaOpenClaw({ ...input, accessToken: "user", idempotencyKey: "test-key" }), /blocked/);
+  assert.equal(route.mock.callCount(), 1);
 });

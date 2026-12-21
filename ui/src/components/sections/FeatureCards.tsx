@@ -59,7 +59,7 @@ function ScanCard() {
       <div className="p-6 flex items-center justify-between" style={{ borderTop: `1px solid ${BLACK}`, opacity: 1 }}>
         <div className="flex items-center gap-2 text-[11px] font-bold uppercase" style={{ fontFamily: MONO }}>
           <div className="soft-pulse rounded-full" style={{ width: 10, height: 10, background: PINK }} />
-          LIVE
+          EXEMPLU
         </div>
         <div className="flex gap-1">
           {[0, 1, 2, 3, 4].map((i) => (

@@ -189,3 +189,12 @@ select {
   overflow: hidden;
   transition: max-height 0.3s ease, opacity 0.3s ease;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  svg:has(animateMotion) { visibility: hidden; }
+}

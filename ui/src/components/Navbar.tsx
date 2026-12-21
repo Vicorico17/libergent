@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import styles from "./Navbar.module.css";
 import { LogoIcon } from "./LogoIcon";
 import { AccountNavLink } from "./AccountNavLink";
 import { PremiumNavLink } from "./PremiumNavLink";
 
 const TICKER_TEXT =
-  "AGENT ACTIV: ROMÂNIA +++ SCANARE MULTI-PLATFORMĂ +++ COMPARARE OFERTE +++ INTELIGENȚĂ ARTIFICIALĂ PENTRU SECOND-HAND";
+  "LIBERGENT ROMÂNIA +++ SCANARE MULTI-PLATFORMĂ +++ COMPARARE OFERTE +++ INTELIGENȚĂ ARTIFICIALĂ PENTRU SECOND-HAND";
 
 const navLinks = [
   { label: "CAUTĂ", href: "/#cautare" },
@@ -53,10 +53,16 @@ function Marquee() {
 }
 
 export function Navbar() {
+  const toggle = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 flex flex-col">
+    <header onKeyDown={(event) => {
+      if (event.key === "Escape" && menuOpen) {
+        setMenuOpen(false);
+        toggle.current?.focus();
+      }
+    }} className="fixed top-0 left-0 right-0 z-50 flex flex-col">
       <nav
         className="flex items-center justify-between px-4 sm:px-8 h-[60px]"
         style={{
@@ -92,7 +98,9 @@ export function Navbar() {
           type="button"
           className="md:hidden flex items-center justify-center w-10 h-10 text-[#101010]"
           onClick={() => setMenuOpen((open) => !open)}
-          aria-label="Toggle menu"
+          ref={toggle}
+          aria-label={menuOpen ? "Închide meniul" : "Deschide meniul"}
+          aria-controls="mobile-nav"
           aria-expanded={menuOpen}
           style={{ border: "1.5px solid #101010" }}
         >
@@ -113,8 +121,9 @@ export function Navbar() {
       </nav>
 
       <div
-        className={`md:hidden overflow-hidden transition-all duration-200 ${
-          menuOpen ? "max-h-80 opacity-100" : "max-h-0 opacity-0"
+        id="mobile-nav" inert={!menuOpen}
+        className={`md:hidden overflow-y-auto transition-all duration-200 ${
+          menuOpen ? "max-h-[calc(100dvh-60px)] opacity-100" : "max-h-0 opacity-0"
         }`}
         style={{
           background: "#F3F0E7",
@@ -122,7 +131,7 @@ export function Navbar() {
           fontFamily: "var(--font-mono-var), monospace",
         }}
       >
-        <div className="px-4 py-4 flex flex-col gap-4">
+        <div className="px-4 py-4 flex flex-col gap-1 [&_a]:flex [&_a]:items-center [&_a]:min-h-11">
           {navLinks.map((link) => link.href === "/pricing" ? <PremiumNavLink key={link.href} onClick={() => setMenuOpen(false)} /> : (
             <Link
               key={link.label}
@@ -137,7 +146,7 @@ export function Navbar() {
         </div>
       </div>
 
-      <Marquee />
+      <div className="hidden md:block"><Marquee /></div>
     </header>
   );
 }

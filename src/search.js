@@ -229,21 +229,24 @@ async function fetchHtmlDirect({ url, timeoutMs = 15000, signal, metrics }) {
   const cachedHtml = await readDirectHtmlCache(cacheRequest);
   if (cachedHtml) return cachedHtml;
 
+  // All header attempts share the page deadline, including retries.
+  const deadline = buildAbortSignal({ timeoutMs, signal });
   const headerProfiles = getDirectFetchHeaderProfiles(url);
   let lastError = null;
 
   for (const [index, headers] of headerProfiles.entries()) {
+    deadline?.throwIfAborted();
     let response;
     try {
       response = await fetchScrape(url, {
-        signal: buildAbortSignal({ timeoutMs, signal }),
+        signal: deadline,
         metrics,
         headers,
         redirect: "follow"
       });
     } catch (error) {
       lastError = error;
-      if (signal?.aborted || error?.outcome || index === headerProfiles.length - 1) {
+      if (deadline?.aborted || error?.outcome || index === headerProfiles.length - 1) {
         throw error;
       }
       continue;
@@ -438,12 +441,9 @@ async function runSinglePageSearch({ provider, site, query, limit, page, signal,
   }
 
   items = applySiteMetadata(items, site);
-  const unfilteredItems = items;
-  items = site.disableQueryFilter ? items : filterRelevantItems(items, query);
-  if (site.key === "autovit.ro" && items.length === 0 && unfilteredItems.length > 0) {
-    items = unfilteredItems.slice(0, limit);
-  }
-  rawItemCount = rawItemCount || unfilteredItems.length || items.length;
+  rawItemCount ||= items.length;
+  // Preserve parser counts for diagnostics, even if every card is unrelated.
+  if (!site.disableQueryFilter) items = filterRelevantItems(items, query);
 
   return {
     outcome,

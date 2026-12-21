@@ -8,7 +8,7 @@ import { parsePubli24Html } from "./parsers/publi24.js";
 import { parseVintedHtml } from "./parsers/vinted.js";
 import { parseAutovitHtml } from "./parsers/autovit.js";
 import { parseAnuntulHtml } from "./parsers/anuntul.js";
-import { parseEmagHtml, parseEvomagHtml, parseF64Html, parseRetailHtml } from "./parsers/retail.js";
+import { parseEmagHtml, parseEvomagHtml, parseF64Html, parseRetailHtml, parseShopManiaHtml } from "./parsers/retail.js";
 import { parseIkeaHtml } from "./parsers/ikea.js";
 import { parseBookzoneHtml } from "./parsers/bookzone.js";
 import { parseFootshopHtml } from "./parsers/footshop.js";
@@ -98,6 +98,8 @@ export function parseSiteHtml({ site, html, url, limit, query = "" }) {
     parsed = parseBonamiHtml(html, limit);
   } else if (site.key === "thomann.de") {
     parsed = parseThomannHtml(html, limit);
+  } else if (site.key === "shopmania.ro") {
+    parsed = parseShopManiaHtml(html, limit, { url });
   } else if (site.strategy === "direct-html-retail") {
     parsed = parseRetailHtml(html, limit, { origin: new URL(url).origin });
   } else {

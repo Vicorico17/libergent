@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+
 
 const BG    = "#F8F6F0";
 const INK   = "#1A1A1A";
@@ -10,20 +10,6 @@ const MONO  = "var(--font-jetbrains-var), var(--font-mono-var), monospace";
 
 const CHAMFER    = "polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px)";
 const CHAMFER_SM = "polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px)";
-
-function formatLiveTime() {
-  return new Date().toLocaleTimeString("ro-RO", { hour12: false });
-}
-
-function useLiveTime() {
-  const [t, setT] = useState("--:--:--");
-  useEffect(() => {
-    const initial = setTimeout(() => setT(formatLiveTime()), 0);
-    const id = setInterval(() => setT(formatLiveTime()), 1000);
-    return () => { clearTimeout(initial); clearInterval(id); };
-  }, []);
-  return t;
-}
 
 const LINES: { angle: number; delay: string; w: string }[] = [
   { angle: -160, delay: "0.1s", w: "38%" },
@@ -63,7 +49,7 @@ const CORNERS = [
 ];
 
 export function HowItWorks() {
-  const liveTime = useLiveTime();
+
 
   return (
     <section id="cum-functioneaza" style={{ background: BG, fontFamily: MONO }} className="px-6 py-16 lg:py-24">
@@ -101,10 +87,10 @@ export function HowItWorks() {
               <div className="px-2 py-0.5 text-[11px]" style={{ background: `${INK}0D`, border: `1px solid ${INK}33` }}>
                 {">_"}
               </div>
-              <span className="text-[13px] tracking-wide font-medium">LIVE MARKET NETWORK</span>
+              <span className="text-[13px] tracking-wide font-medium">EXEMPLU DE SCANARE</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-[11px] tracking-widest uppercase" style={{ color: `${INK}B3` }}>UPDATED LIVE</span>
+              <span className="text-[11px] tracking-widest uppercase" style={{ color: `${INK}B3` }}>SIMULARE</span>
               <div className="w-2 h-2 rounded-full soft-pulse"
                 style={{ background: PINK, boxShadow: `0 0 8px rgba(255,42,109,0.4)` }} />
             </div>
@@ -223,7 +209,7 @@ export function HowItWorks() {
                     </div>
                     <div className="flex items-center gap-1.5 text-[11px] tracking-wider">
                       <div className="w-1.5 h-1.5 rounded-full" style={{ background: GREEN }} />
-                      ONLINE
+                      DEMO
                     </div>
                     <div className="text-[11px]" style={{ color: `${INK}B3` }}>{p.latency}</div>
                     <div className="flex items-center justify-end gap-3">
@@ -250,7 +236,7 @@ export function HowItWorks() {
             {/* Live scan load */}
             <div className="p-6 lg:p-8 flex flex-col justify-center gap-4"
               style={{ borderRight: `1px solid ${INK}` }}>
-              <div className="text-[11px] tracking-widest" style={{ color: `${INK}99` }}>LIVE SCAN LOAD</div>
+              <div className="text-[11px] tracking-widest" style={{ color: `${INK}99` }}>SIMULARE</div>
               <div className="flex items-center gap-6">
                 <div className="flex-1 flex gap-[2px] h-6">
                   {[...Array(30)].map((_, i) => (
@@ -282,14 +268,14 @@ export function HowItWorks() {
                 </div>
               </div>
               <div className="p-4 lg:p-6 flex flex-col justify-between" style={{ borderRight: `1px solid ${INK}33` }}>
-                <div className="text-[9px] tracking-widest mb-2" style={{ color: `${INK}99` }}>LAST UPDATE</div>
-                <div className="text-xl tracking-tight mb-3" style={{ color: INK }}>{liveTime}</div>
-                <div className="text-[11px] tracking-wider font-medium" style={{ color: PINK }}>LIVE</div>
+                <div className="text-[9px] tracking-widest mb-2" style={{ color: `${INK}99` }}>ETAPA 1</div>
+                <div className="text-xl tracking-tight mb-3" style={{ color: INK }}>Colectare</div>
+                <div className="text-[11px] tracking-wider font-medium" style={{ color: PINK }}>OFERTE</div>
               </div>
               <div className="p-4 lg:p-6 flex flex-col justify-between">
-                <div className="text-[9px] tracking-widest mb-2" style={{ color: `${INK}99` }}>UPTIME</div>
-                <div className="text-xl tracking-tight mb-3" style={{ color: INK }}>99.98%</div>
-                <div className="text-[11px] tracking-wider font-medium" style={{ color: PINK }}>STABLE</div>
+                <div className="text-[9px] tracking-widest mb-2" style={{ color: `${INK}99` }}>ETAPA 2</div>
+                <div className="text-xl tracking-tight mb-3" style={{ color: INK }}>Comparare</div>
+                <div className="text-[11px] tracking-wider font-medium" style={{ color: PINK }}>PREȚURI</div>
               </div>
             </div>
           </div>

@@ -155,7 +155,8 @@ function canTryChromiumAfterKitesurf(directResult, kitesurfResult) {
 }
 
 function buildSearchCacheRequest(request, params, viewerLocation = null, tier = "premium") {
-  const cacheUrl = new URL(`/api/search/${tier}-cache/v11`, request.url);
+  const cacheUrl = new URL(`/api/search/${tier}-cache/v12`, request.url);
+  if (params.sourceBudgetMs) cacheUrl.searchParams.set("sourceBudgetMs", String(params.sourceBudgetMs));
   if (tier === "free") cacheUrl.searchParams.set("jev", params.jevConfiguration || "");
   cacheUrl.searchParams.set("q", params.query.trim().toLocaleLowerCase("ro-RO"));
   cacheUrl.searchParams.set("condition", params.condition);
@@ -1193,8 +1194,11 @@ async function handleApi(request, env, context) {
       });
       const siteKeys = getFreeSearchSiteKeys(site, query);
       const freeProvider = getFreeSearchProvider(provider);
+      // Opt in on staging first. An impatient source deadline trades inventory for speed.
+      const budget = Number(env.LIBERGENT_FREE_SOURCE_BUDGET_MS);
+      const sourceBudgetMs = Number.isInteger(budget) && budget >= 1000 && budget <= 60000 ? budget : 60000;
       const cacheRequest = buildSearchCacheRequest(request, {
-        query, condition, provider: freeProvider, site, limit, maxPages, maxPriceRon,
+        query, condition, provider: freeProvider, site, limit, maxPages, maxPriceRon, sourceBudgetMs,
         jevConfiguration: JSON.stringify({ ...getJevConfiguration(env, "free"), available: Boolean(String(env.JEV_API_KEY || "").trim()) })
       }, viewerLocation, "free");
       const cachedPayload = adultSearch || url.searchParams.get("refresh") === "1" ? null : await readSearchCache(cacheRequest);
@@ -1207,6 +1211,7 @@ async function handleApi(request, env, context) {
         query,
         condition,
         provider: freeProvider,
+        signal: buildAbortSignal({ signal: request.signal, timeoutMs: sourceBudgetMs }),
         maxPriceRon,
         limit,
         maxPages,
@@ -1762,6 +1767,9 @@ async function handleApi(request, env, context) {
     const auth = await authenticateAgentUser(request, env);
     if (auth.response) return auth.response;
 
+    if (env.LIBERGENT_WHATSAPP_DISABLED === "1") {
+      return json({ ok: false, code: "sending_disabled", error: "WhatsApp sending is paused." }, 503);
+    }
     if (!env.OPENCLAW_BRIDGE_URL || !env.OPENCLAW_BRIDGE_TOKEN) {
       return json({ ok: false, error: "WhatsApp bridge is not configured." }, 503);
     }
@@ -1773,7 +1781,12 @@ async function handleApi(request, env, context) {
 
     const body = parsedBody.data || {};
     const target = normalizeRomanianMobilePhone(body.target);
-    const message = String(body.message || "").trim().slice(0, 2000);
+    const message = String(body.message || "").trim();
+    if (message.length > 2000) return json({ error: "Message exceeds 2000 characters." }, 400);
+    const allowed = String(env.LIBERGENT_WHATSAPP_ALLOWLIST || "").trim();
+    if (allowed && !allowed.split(",").some(number => target && normalizeRomanianMobilePhone(number.trim()) === target)) {
+      return json({ code: "recipient_restricted", error: "Recipient unavailable in this pilot." }, 403);
+    }
     const listing = normalizeConversationListing(body.listing || {});
     if (!target) {
       return json({ ok: false, error: "Enter a valid Romanian mobile seller phone number." }, 400);
@@ -1823,11 +1836,12 @@ async function handleApi(request, env, context) {
     if (sendAttemptKey) {
       try {
         const { created, attempt } = await reserveDealSendAttempt({
-          idempotency_key: sendAttemptKey, deal_id: body.dealId ? String(body.dealId) : null, user_id: auth.user.id,
+          guard_version: 1, idempotency_key: sendAttemptKey, deal_id: body.dealId ? String(body.dealId) : null, user_id: auth.user.id,
           seller_phone: target, message, listing_url: listing.url || ""
         }, env);
         if (!created) {
-          if (!attempt || attempt.deal_id !== (body.dealId ? String(body.dealId) : null)
+          if (!attempt) return json({ code: "send_guard", error: "Check previous attempts and sending limits before contacting this seller." }, 409);
+          if (attempt.deal_id !== (body.dealId ? String(body.dealId) : null)
             || (!body.dealId && attempt.listing_url !== (listing.url || ""))
             || attempt.seller_phone !== target || attempt.message !== message) {
             return json({ error: "Idempotency key belongs to another request." }, 409);
@@ -1877,7 +1891,7 @@ async function handleApi(request, env, context) {
           to: target,
           text: message,
           timestamp,
-          raw: { userId: auth.user.id, listing, bridge: payload, deliveryStatus }
+          raw: { userId: auth.user.id, listing, bridge: payload, deliveryStatus, attemptKey: sendAttemptKey.toLowerCase() }
         }, env);
       } catch (error) {
         historyError = error instanceof Error ? error.message : String(error);
@@ -1902,7 +1916,7 @@ async function handleApi(request, env, context) {
         deliveryStatus,
         conversationId: conversation?.id || null,
         historySaved,
-        historyError: historyError || null
+        historyError: historyError ? "Message history unavailable." : null
       }, 200);
     } catch (error) {
       if (sendAttemptKey) await updateDealSendAttempt(sendAttemptKey, auth.user.id, {

@@ -59,27 +59,44 @@ export function classifyOfferKind(item = {}) {
   return market === "retail" ? "new" : market === "secondary" ? "used" : "mixed";
 }
 
-/**
- * Conservative identity evidence for a cross-market saving. Query-level keys
- * are shared by all hits and cannot prove two listings describe the same variant.
- * @param {{title?: string} | null | undefined} left
- * @param {{title?: string} | null | undefined} right
- */
+// Undefined means ordinary product matching applies. Null means this
+// category needs stronger evidence and the listing did not provide it.
+export function configurationKey(item) {
+  const text = normalized(item?.title).replace(/(s\d{2})\+/g, "$1 plus");
+  const watch = text.match(/\b(rolex|omega|patek philippe|audemars piguet|breitling|tudor|cartier)\b/);
+  if (watch && !/\b(?:geanta|parfum|ochelari|inel|poseta)\b/.test(text)) {
+    const withoutPrice = text.replace(/\b\d+\s*(?:ron|lei|eur|euro|usd)\b|\b\d+\s*[€$]/g, "");
+    const references = [...withoutPrice.matchAll(/\b(?:[a-z]{0,3}\d{5,6}[a-z]{0,5}|\d{3}(?:\.\d{2}){4}\.\d{3})\b/g)];
+    return references.length === 1 ? "watch:" + watch[1] + ":" + references[0][0] : null;
+  }
+  if (/\b(?:laptop|notebook|macbook|thinkpad|zenbook|elitebook|vivobook|xps)\b/.test(text)) {
+    // Conservatively require a full, identical configuration for laptops.
+    const ram = /\b(?:\d+\s*gb\s*ram|ram\s*\d+\s*gb)\b/.test(text);
+    const storage = /\b(?:\d+\s*[gt]b\s*ssd|ssd\s*\d+\s*[gt]b)\b/.test(text);
+    const cpu = /\b(?:m[1-9]|i[3579][ -]?\d{4,5}[a-z]*|ryzen\s*[3579]\s*\d{4}[a-z]*)\b/.test(text);
+    return ram && storage && cpu ? "laptop:" + text : null;
+  }
+  const phones = [...text.matchAll(/\b(iphone|samsung\s+(?:galaxy\s+)?|galaxy\s+|pixel\s*)\s*((?:[sa])?\d{1,2})(?:\s*(pro\s*max|pro\s*xl|pro|plus|mini|max|ultra|fe|e|a))?\b/g)];
+  if (phones.length || item?.queryCategory === "phone") {
+    if (phones.length !== 1) return null;
+    const [, family, model, variant = ""] = phones[0];
+    const capacities = new Set([...text.matchAll(/\b(64|128|256|512|1024|2048)\s*gb\b|\b(1|2)\s*tb\b/g)]
+      .map(m => Number(m[1]) || Number(m[2]) * 1024));
+    if (capacities.size !== 1 || /\b(?:64|128|256|512|1024)\s*[/|,]\s*\d+/.test(text)) return null;
+    const brand = family.startsWith("iphone") ? "apple" : family.startsWith("pixel") ? "google" : "samsung";
+    return "phone:" + brand + ":" + model + ":" + variant.replace(/\s/g, "") + ":" + [...capacities][0];
+  }
+  return undefined;
+}
+
 export function canCompareRetailOffers(left, right) {
   if (!left?.title || !right?.title) return false;
-  const identity = (title) => {
-    const text = normalized(title).replace(/(s\d{2})\+/g, "$1 plus");
-    const phone = text.match(/\biphone\s*(\d{1,2})(?:\s*(pro\s*max|pro|plus|mini|max|e))?\b/)
-      || text.match(/\b(?:samsung\s+(?:galaxy\s+)?|galaxy\s+)(s\d{2}|a\d{2})(?:\s*(ultra|plus|fe))?\b/);
-    if (phone) {
-      const capacity = text.match(/\b(64|128|256|512|1024)\s*gb\b|\b(1|2)\s*tb\b/);
-      if (!capacity) return null;
-      return `phone:${text.includes("iphone") ? "apple" : "samsung"}:${phone[1]}:${(phone[2] || "").replace(/\s/g, "")}:${capacity[1] || Number(capacity[2]) * 1024}`;
-    }
-    // Other categories need the same explicit title, including size/model details.
-    const key = text.replace(/\b(nou|noua|new|sigilat|folosit|utilizat|second[ -]?hand)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
-    return key.length >= 8 && /\b(?:[a-z]+\d+[a-z0-9]*|\d+[a-z]+[a-z0-9]*)\b/.test(key) ? `title:${key}` : null;
+  const identity = item => {
+    const config = configurationKey(item);
+    if (config !== undefined) return config;
+    const key = normalized(item.title).replace(/\b(nou|noua|new|sigilat|folosit|utilizat|second[ -]?hand)\b/g, " ").replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
+    return key.length >= 8 && /\b(?:[a-z]+\d+[a-z0-9]*|\d+[a-z]+[a-z0-9]*)\b/.test(key) ? "title:" + key : null;
   };
-  const key = identity(left.title);
-  return Boolean(key && key === identity(right.title));
+  const key = identity(left);
+  return Boolean(key && key === identity(right));
 }

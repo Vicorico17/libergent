@@ -3,6 +3,10 @@
 export function listingIdentity(item = {}, site = '') {
   try {
     const url = new URL(item.url);
+    // ShopMania exposes result cards through fragment anchors, not product links.
+    if (/^(?:www\.)?shopmania\.ro$/.test(url.hostname) && url.pathname === "/shopping" && /^#p-\d+$/.test(url.hash)) {
+      return "shopmania.ro:" + url.hash.slice(1);
+    }
     url.hash = '';
     url.hostname = url.hostname.replace(/^www\./, '');
     for (const key of [...url.searchParams.keys()]) {
