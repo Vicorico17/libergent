@@ -1041,10 +1041,7 @@ function findNegativeMatches(text, queryProfile) {
       if (includesToken(queryTokenSet, term)) {
         continue;
       }
-      if (isPhoneBatteryHealthSignal(text, queryProfile, term)) {
-        continue;
-      }
-      if (includesToken(textTokens, term)) {
+      if (includesToken(textTokens, term) && !isPhoneBatteryHealthSignal(text, queryProfile, term)) {
         matches.push({ intent, term });
       }
     }
@@ -1319,9 +1316,9 @@ function buildKeywordSignals({ queryProfile, matchStats, negativeMatches, varian
   const negativeKeywords = [...new Set(negativeMatches.map((match) => match.term).filter(Boolean))];
 
   return {
-    queryKeywords: queryProfile.tokens,
-    expandedKeywords: queryProfile.expandedTokens,
-    brandKeywords: queryProfile.brandTerms,
+    queryKeywords: [...queryProfile.tokens],
+    expandedKeywords: [...queryProfile.expandedTokens],
+    brandKeywords: [...queryProfile.brandTerms],
     matchedKeywords,
     matchedTitleKeywords: [...new Set(matchedTitleKeywords)],
     missingKeywords,
@@ -1391,22 +1388,26 @@ function getListingType({ title, text, queryProfile, negativeMatches }) {
   ) ||
     includesAnyPhrase(titleText, CONTEXTUAL_SPARE_PART_PHRASES);
   const startsWithProductAnchor = productAnchors.some((anchor) => textStartsWithTerm(titleText, anchor));
-  const startsWithAccessory = allAccessoryHeads.some((term) => textStartsWithTerm(titleText, term));
-  const accessoryForProduct = allAccessoryHeads.some((term) =>
-    productAnchors.some((anchor) =>
-      titleText.includes(`${normalizeText(term)} ${anchor}`) ||
-      titleText.includes(`${normalizeText(term)} pentru ${anchor}`) ||
-      titleText.includes(`${normalizeText(term)} for ${anchor}`) ||
-      titleText.includes(`${anchor} ${normalizeText(term)}`)
-    )
-  );
   const productWithAccessory = BUNDLE_MARKERS.some((marker) => textHasTerm(titleText, titleTokens, marker)) &&
     hasAnchor &&
     hasAccessoryHead;
   const accessorySet = ["set", "pachet", "kit"].some((marker) => textStartsWithTerm(titleText, marker)) &&
     hasAnchor &&
     hasAccessoryHead;
-  const clearAccessoryMatch = hasAnchor && hasAccessoryHead && (startsWithAccessory || accessoryForProduct || accessorySet);
+  const startsWithAccessory = allAccessoryHeads.some((term) => textStartsWithTerm(titleText, term));
+  // Only test head/anchor combinations when they can change the verdict.
+  const clearAccessoryMatch = hasAnchor && hasAccessoryHead && (
+    accessorySet || startsWithAccessory ||
+    allAccessoryHeads.some((term) => {
+      const head = normalizeText(term);
+      return productAnchors.some((anchor) =>
+        titleText.includes(`${head} ${anchor}`) ||
+        titleText.includes(`${head} pentru ${anchor}`) ||
+        titleText.includes(`${head} for ${anchor}`) ||
+        titleText.includes(`${anchor} ${head}`)
+      );
+    })
+  );
 
   if (negativeMatches.some((match) => match.intent === "wanted")) {
     return "wanted";
@@ -1588,7 +1589,16 @@ function scoreRelevance({ item, queryProfile, negativeMatches, matchStats, typeC
 }
 
 export function classifyListingIntent(item, query) {
-  const queryProfile = getQueryProfile(query);
+  return classifyWithProfile(item, query, getQueryProfile(query));
+}
+
+// Scope the prepared query to this batch. Never retain user queries globally.
+export function createListingClassifier(query) {
+  let profile;
+  return item => classifyWithProfile(item, query, profile ??= getQueryProfile(query));
+}
+
+function classifyWithProfile(item, query, queryProfile) {
   const title = item.title || "";
   const text = normalizeText([
     item.title,
@@ -1721,8 +1731,8 @@ export function classifyListingIntent(item, query) {
     queryEntity: queryProfile.understanding.entityId,
     queryConfidence: queryProfile.understanding.confidence,
     comparableKey: queryProfile.understanding.comparableKey,
-    anchorTerms: queryProfile.expandedTokens,
-    brandTerms: queryProfile.brandTerms,
+    anchorTerms: [...queryProfile.expandedTokens],
+    brandTerms: [...queryProfile.brandTerms],
     keywordSignals,
     typeCompatibilityScore,
     intentType,

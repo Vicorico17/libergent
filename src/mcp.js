@@ -3,6 +3,8 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { z } from "zod";
 import { buildConnectorSearchResult } from "./mcp-results.js";
 
+const unavailable = "Marketplace service unavailable. Please retry later.";
+class ConnectorError extends Error {}
 const resultSchema = { data: z.record(z.string(), z.unknown()) };
 const annotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: true };
 const success = (data) => ({ structuredContent: { data }, content: [{ type: "text", text: JSON.stringify(data) }] });
@@ -41,9 +43,9 @@ export async function handleMcp(request, env, callApi) {
     const payload = await response.json();
     if (!response.ok) {
       if (response.status === 403 && payload.code === "adult_confirmation_required") {
-        throw new Error("Confirma explicit ca ai cel putin 18 ani pentru a continua. Adult-product access is unavailable in this connector.");
+        throw new ConnectorError("Confirma explicit ca ai cel putin 18 ani pentru a continua. Adult-product access is unavailable in this connector.");
       }
-      throw new Error(response.status === 400 ? payload.error || "Invalid search request" : "Marketplace service unavailable. Please retry later.");
+      throw new ConnectorError(response.status === 400 && typeof payload?.error === "string" ? payload.error : unavailable);
     }
     return payload;
   }
@@ -53,9 +55,10 @@ export async function handleMcp(request, env, callApi) {
   };
   const register = (name, description, inputSchema, handler) => server.registerTool(name, {
     title: name.replaceAll("_", " "), description, inputSchema, outputSchema: resultSchema,
-    annotations, securitySchemes: [{ type: "noauth" }]
+    annotations, _meta: { securitySchemes: [{ type: "noauth" }] }
   }, async (args) => {
     const startedAt = Date.now();
+    let failureOutcome = "error";
     try {
       if (name === "search_products" && env.MCP_SEARCH_LIMITER) {
         let allowed;
@@ -63,17 +66,17 @@ export async function handleMcp(request, env, callApi) {
           const { success } = await env.MCP_SEARCH_LIMITER.limit({ key: request.headers.get("cf-connecting-ip") || "unknown" });
           allowed = success;
         } catch {
-          if (testMode) throw new Error("Connector test limits are temporarily unavailable.");
+          if (testMode) throw new ConnectorError("Connector test limits are temporarily unavailable.");
           allowed = true;
         }
         if (!allowed) {
-          emitUsage({ tool: name, query: args.query, tier: "free", outcome: "rate_limited", durationMs: Date.now() - startedAt });
-          throw new Error("Free connector search limit reached. Retry in a minute.");
+          failureOutcome = "rate_limited";
+          throw new ConnectorError("Free connector search limit reached. Retry in a minute.");
         }
       }
       const data = await handler(args);
       if (name === "search_products") emitUsage({
-        tool: name, query: String(args.query || "").slice(0, 120), tier: "free",
+        tool: name, tier: "free",
         outcome: data.status, durationMs: Date.now() - startedAt, cacheHit: data.cacheHit,
         sourcesAttempted: data.coverage.attempted, sourcesSucceeded: data.coverage.successful,
         failedSources: data.coverage.failedSources, resultCount: data.offers.length
@@ -81,9 +84,9 @@ export async function handleMcp(request, env, callApi) {
       else emitUsage({ tool: name, outcome: "success", durationMs: Date.now() - startedAt });
       return success(data);
     } catch (error) {
-      emitUsage({ tool: name, query: name === "search_products" ? String(args.query || "").slice(0, 120) : undefined,
-        tier: name === "search_products" ? "free" : undefined, outcome: "error", durationMs: Date.now() - startedAt });
-      return { isError: true, content: [{ type: "text", text: error.message }] };
+      emitUsage({ tool: name,
+        tier: name === "search_products" ? "free" : undefined, outcome: failureOutcome, durationMs: Date.now() - startedAt });
+      return { isError: true, content: [{ type: "text", text: error instanceof ConnectorError ? error.message : unavailable }] };
     }
   });
 
@@ -99,6 +102,12 @@ export async function handleMcp(request, env, callApi) {
       q: args.query, condition: args.condition, maxPriceRon: args.maxPriceRon,
       near: args.city, provider: "direct", site: "all", limit: 80, pages: 1
     });
+    const summary = payload?.summary;
+    if (!Array.isArray(summary?.rankedOffers) || !Number.isInteger(summary.marketplaces) ||
+        !Number.isInteger(summary.successfulMarketplaces) || summary.successfulMarketplaces < 0 ||
+        summary.successfulMarketplaces > summary.marketplaces) {
+      throw new ConnectorError(unavailable);
+    }
     return { ...buildConnectorSearchResult(payload, args), usage: { tier: "free", feeRon: 0, billable: false } };
   });
 

@@ -24,7 +24,8 @@ const item = { type: 'object', required: ['url', 'source', 'title', 'price', 'cu
 const envelope = { type: 'object', required: ['apiVersion', 'mode', 'searchedAt', 'expiresAt', 'partial', 'sources', 'inspectedCount', 'items'], properties: {
   apiVersion: { const: '1' }, mode: { enum: ['test', 'live'] }, simulated: { type: 'boolean' }, searchedAt: { type: 'string', format: 'date-time' }, expiresAt: { type: 'string', format: 'date-time' }, partial: { type: 'boolean' }, inspectedCount: { type: 'integer' },
   quota,
-  coverage: { type: 'object', properties: {
+  coverage: { type: 'object', description: 'requested counts selected sources. succeeded and failed count real search outcomes only. In test mode ok means a simulated response, partial=false means the simulation completed, and returned counts example items after filtering. No marketplace was contacted.', properties: {
+    simulatedCount: { type: 'integer', description: 'Simulated sources in test mode. On older simulated responses use requested.' },
     requested: { type: 'integer' }, succeeded: { type: 'integer' }, failed: { type: 'array', items: { type: 'string' } },
     detailFailures: { type: 'integer' }, returned: { type: 'integer' }, simulated: { type: 'boolean' }
   } },

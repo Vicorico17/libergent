@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
+import { discoveryAge } from "./discovery-age";
 
 type Source = {
   domain: string; tier: "free" | "premium"; status: string; selection: string; categories: string[];
@@ -50,6 +51,7 @@ function StatusBadge({ state }: { state: Availability }) {
 
 export function DiscoveryStatus() {
   const [sources, setSources] = useState<Source[]>([]);
+  const [loadedAt, setLoadedAt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -64,7 +66,10 @@ export function DiscoveryStatus() {
         if (!response.ok) throw new Error("Sources unavailable");
         const payload = await response.json();
         if (!Array.isArray(payload.sources)) throw new Error("Invalid catalog");
-        if (active) setSources(payload.sources.filter((source: Source) => typeof source?.domain === "string"));
+        if (active) {
+          setLoadedAt(Date.now());
+          setSources(payload.sources.filter((source: Source) => typeof source?.domain === "string"));
+        }
       })
       .catch(() => { if (active) setError(true); })
       .finally(() => { clearTimeout(timeout); if (active) setLoading(false); });
@@ -74,11 +79,12 @@ export function DiscoveryStatus() {
     .sort((a, b) => AVAILABILITY_ORDER[a.check.state] - AVAILABILITY_ORDER[b.check.state]
       || a.source.domain.localeCompare(b.source.domain, "ro"));
   const availableCount = rows.filter(row => row.check.state === "available").length;
-  const unavailableCount = rows.filter(row => row.check.state === "empty" || row.check.state === "failed").length;
+  const emptyCount = rows.filter(row => row.check.state === "empty").length;
+  const failedCount = rows.filter(row => row.check.state === "failed").length;
   const filtered = rows.filter(({ source }) =>
     `${source.domain} ${(source.categories || []).join(" ")}`.toLowerCase().includes(query.trim().toLowerCase()));
   return <>
-    <p className="mt-8 text-[11px] leading-relaxed text-[#555]">Ultima verificare publicată · Verde: oferte primite · Roșu: eroare sau fără oferte la test · Gri: neverificat. Un test fără oferte nu dovedește că magazinul este închis.</p>
+    <p className="mt-8 border-l-4 border-amber-700 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950"><strong>Verificări istorice.</strong> Ultimul test publicat pentru fiecare sursă nu confirmă disponibilitatea actuală. Marcăm verificările de cel puțin 30 de zile ca vechi. Un test fără oferte nu dovedește că magazinul este închis.</p>
     <label className="mt-4 flex min-h-11 items-center gap-3 border border-[#111111]/30 bg-white/60 px-3">
       <Search size={15} aria-hidden="true" />
       <span className="sr-only">Caută o sursă</span>
@@ -87,8 +93,9 @@ export function DiscoveryStatus() {
     {loading ? <p role="status" className="py-12 text-sm">Se încarcă sursele și verificările…</p> : error ? <div role="status" className="my-8 border border-[#c02662] bg-[#ffe4ef] p-6"><p>Nu am putut încărca statusul surselor.</p><button onClick={() => { setError(false); setLoading(true); setAttempt(value => value + 1); }} className="mt-4 min-h-11 border border-[#111] bg-white px-4 text-sm font-bold">Încearcă din nou</button></div> : <>
       <p role="status" className="my-5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#555]">
         <span>{filtered.length} din {sources.length} surse</span>
-        <span className="font-bold text-[#14532d]">{availableCount} cu oferte</span>
-        <span className="font-bold text-[#991b1b]">{unavailableCount} fără oferte la verificare</span>
+        <span className="font-bold text-[#14532d]">{availableCount} cu oferte la test în catalog</span>
+        <span>{emptyCount} fără oferte la test în catalog</span>
+        <span className="font-bold text-[#991b1b]">{failedCount} cu erori la test în catalog</span>
       </p>
       <div role="tablist" aria-label="Filtrează sursele după plan" className="mb-4 grid grid-cols-2 border-2 border-[#111111]">
         {(["free", "premium"] as const).map(tier => {
@@ -110,7 +117,8 @@ export function DiscoveryStatus() {
                   </a>
                   <StatusBadge state={check.state} />
                 </div>
-                <p className="pb-1 text-[10px] leading-relaxed text-[#555]">{check.detail}{check.date ? ` · ${new Date(check.date).toLocaleDateString("ro-RO")}` : ""}</p>
+                {check.date && <p className="pb-1 text-sm font-bold text-[#111]">{discoveryAge(check.date, loadedAt)}</p>}
+                <p className="pb-1 text-xs leading-relaxed text-[#555]">{check.detail}</p>
                 {check.reason && <p className="truncate pb-1 text-[10px] text-[#991b1b]" title={check.reason}>{check.reason}</p>}
               </li>)}
             </ul>

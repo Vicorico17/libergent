@@ -111,7 +111,8 @@ export function createScrapeTransport({ fetchImpl = (...args) => fetch(...args),
       pending.set(key, promise);
     }
     const result = await subscriber(promise, options.signal);
-    const response = new Response([204, 205, 304].includes(result.status) ? null : result.body.slice(), result);
+    // Response snapshots BufferSource bytes and gives each subscriber its own stream.
+    const response = new Response([204, 205, 304].includes(result.status) ? null : result.body, result);
     Object.defineProperty(response, 'url', { value: result.url });
     return response;
   };

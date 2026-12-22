@@ -91,3 +91,43 @@ test('framework-neutral agent tool passes keys only as headers and preserves ret
   assert.equal(output.ok,false); assert.equal(output.retryAfterSeconds,15);
   await assert.rejects(executeSearchProducts({query:'x',limit:21}),/Invalid/);
 });
+
+test('agent MCP discovers only authorized sites and can search without an explicit site on a restricted key', async t => {
+  const { client } = await setup(t, { sites: ['publi24.ro'] });
+  const { tools } = await client.listTools();
+  const search = tools.find(tool => tool.name === 'search_products');
+  const response = await client.callTool({ name: 'search_products', arguments: { query: 'phone' } });
+  assert.equal(response.structuredContent.data.mode, 'test');
+  assert.deepEqual(search.inputSchema.properties.sites.items.enum, ['publi24.ro']);
+  assert.deepEqual(JSON.parse(response.content[0].text), response.structuredContent.data);
+});
+
+test('agent MCP SDK crosses loopback HTTP for discovery and a simulated search', async t => {
+  const { createServer } = await import('node:http');
+  const { once } = await import('node:events');
+  const { env, token } = await setup(t);
+  const server = createServer(async (req, res) => {
+    try {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const response = await worker.fetch(new Request(new URL(req.url, endpoint), {
+        method: req.method, headers: req.headers, body: chunks.length ? Buffer.concat(chunks) : undefined
+      }), env);
+      res.writeHead(response.status, Object.fromEntries(response.headers));
+      res.end(Buffer.from(await response.arrayBuffer()));
+    } catch { res.writeHead(500).end(); }
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => { server.close(); server.closeAllConnections(); });
+  const endpoint = new URL('http://127.0.0.1:' + server.address().port + '/api/v1/mcp');
+  const client = new Client({ name: 'agent-loopback', version: '1.0.0' });
+  t.after(() => client.close());
+  await client.connect(new StreamableHTTPClientTransport(endpoint, {
+    requestInit: { headers: { authorization: 'Bearer ' + token } }
+  }));
+  assert.equal((await client.listTools()).tools.length, 2);
+  const result = await client.callTool({ name: 'search_products', arguments: { query: 'phone' } });
+  assert.equal(result.structuredContent.data.coverage.simulated, true);
+  assert.equal(result.structuredContent.data.quota.day.remaining, 99);
+});

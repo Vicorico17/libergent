@@ -30,6 +30,9 @@ export async function authenticateIntegration(request, env) {
   if (!Array.isArray(config.scopes) || !config.scopes.includes('search:read')) return { response: failure('insufficient_scope', 403) };
   if (typeof config.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(config.id) || ![config.perMinute, config.perDay].every(n => Number.isInteger(n) && n > 0)
     || !Array.isArray(config.sites) || !config.sites.length || config.sites.some(s => !INTEGRATION_SOURCES.includes(s))) return { response: failure('configuration_error', 503) };
+  // Legacy static integrations omitted mode and already executed live searches.
+  if (config.mode === undefined) config.mode = 'live';
+  if (!['live', 'test'].includes(config.mode)) return { response: failure('configuration_error', 503) };
   return { config };
 }
 export function parseIntegrationQuery(url, config) {
@@ -217,9 +220,11 @@ export class IntegrationGateway {
       } };
     });
     if (retryAfter) return json({ apiVersion: '1', error: { code: 'quota_exceeded' }, quota }, 429, { 'retry-after': String(retryAfter) });
-    const key = `cache:${await keyHash(JSON.stringify(params))}`;
+    // Keep old live cache keys but never reuse a pre-partition sandbox snapshot as live.
+    const namespace = auth.config.mode === 'test' ? 'test:' : '';
+    const key = `cache:${namespace}${await keyHash(JSON.stringify(params))}`;
     const cached = await this.state.storage.get(key);
-    if (cached && cacheExpiry(cached) > now && cached.items?.every(item => item.offer)) return json({ ...cached, quota, expiresAt: new Date(cacheExpiry(cached)).toISOString(), cache: { status: 'hit', ageSeconds: Math.floor((now - Date.parse(cached.searchedAt)) / 1000) } });
+    if (cached && (cached.mode ?? (cached.simulated ? 'test' : 'live')) === auth.config.mode && cacheExpiry(cached) > now && cached.items?.every(item => item.offer)) return json({ ...cached, quota, expiresAt: new Date(cacheExpiry(cached)).toISOString(), cache: { status: 'hit', ageSeconds: Math.floor((now - Date.parse(cached.searchedAt)) / 1000) } });
     let pending = this.inflight.get(key);
     const coalesced = Boolean(pending);
     if (!pending) {
@@ -258,6 +263,6 @@ export function buildSandboxSearch(params = { query: 'iphone 15', sites: ['olx.r
   const items = (params.category === 'any' || item.classification.category === params.category)
     && (params.material === 'any' || item.classification.material === params.material) ? [item] : [];
   return { apiVersion: '1', mode: 'test', simulated: true, searchedAt, expiresAt: new Date(Date.now() + TTL).toISOString(), partial: false,
-    coverage: { requested: params.sites.length, succeeded: 0, failed: [], detailFailures: 0, returned: items.length, simulated: true },
+    coverage: { requested: params.sites.length, succeeded: 0, simulatedCount: params.sites.length, failed: [], detailFailures: 0, returned: items.length, simulated: true },
     sources: params.sites.map(source => ({ source, status: 'ok', candidateCount: 1, simulated: true })), inspectedCount: 1, items };
 }

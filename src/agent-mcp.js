@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
-import { authenticateIntegration, handleIntegration, INTEGRATION_SOURCES } from './integration.js';
+import { authenticateIntegration, handleIntegration } from './integration.js';
 
 const jsonError = (code, status) => Response.json({ error: { code } }, { status, headers: { 'cache-control': 'no-store' } });
 const result = (data, isError = false) => ({ ...(isError ? { isError: true } : {}), structuredContent: { data }, content: [{ type: 'text', text: JSON.stringify(data) }] });
@@ -30,7 +30,7 @@ export async function handleAgentMcp(request, env) {
     ...options, description: 'Search products through the Libergent developer API. Uses the connection’s test/live key and shared search quota. Set details=true for descriptions and galleries when the key has listings:details permission. Use offer.amount and offer.currency only together for listed prices, never as checkout totals. Cite offer.sourceUrl, disclose offer.uncertainties, coverage and freshness. quota shows remaining search requests; do not treat unknown availability as active.',
     inputSchema: {
       query: z.string().trim().min(1).max(120),
-      sites: z.array(z.enum(INTEGRATION_SOURCES)).min(1).max(3).optional(),
+      sites: z.array(z.enum([...new Set(auth.config.sites)])).min(1).max(3).optional(),
       limit: z.number().int().min(1).max(20).default(10),
       details: z.boolean().default(false),
       category: z.enum(['any', 'full_fur_coat']).default('any'),
@@ -39,7 +39,8 @@ export async function handleAgentMcp(request, env) {
   }, async ({ query, sites, ...args }) => {
     const url = new URL('/api/v1/search', request.url);
     url.searchParams.set('q', query);
-    if (sites) url.searchParams.set('sites', sites.join(','));
+    const defaultSite = auth.config.sites.includes('olx.ro') ? 'olx.ro' : auth.config.sites[0];
+    url.searchParams.set('sites', (sites ?? [defaultSite]).join(','));
     for (const [key, value] of Object.entries(args)) url.searchParams.set(key, String(value));
     try {
       const response = await handleIntegration(new Request(url, { headers: { authorization: request.headers.get('authorization') } }), env);

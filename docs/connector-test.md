@@ -41,7 +41,7 @@ Free search API for at most one page. No connector charge is applied.
 
 Open Workers & Pages → `libergent-mcp-test` → Logs → Workers Logs in Cloudflare,
 or run `npx wrangler tail --env mcp-test`. Filter for `libergent_mcp_usage`.
-Search events include a request ID, query, outcome,
+Search events include a request ID, outcome,
 duration, cache hit, source coverage, failed sources and result count. Logs omit
 caller IPs and authorization tokens. Set an appropriate log retention period in
 Cloudflare before inviting anyone beyond the owner.

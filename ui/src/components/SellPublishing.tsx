@@ -16,7 +16,7 @@ const initialOlx: OlxSettings = { categoryId: 0, cityId: 0, advertiserType: 'pri
 
 export type SellingActions = { start: () => void };
 
-export function SellPublishing({ scope, onReadiness, connectionsOpen, onOpenConnections, actionRef, onAutomaticHandled, listing, photos, selected, prepared, onBusyChange, onPhotosUploaded, onNewListing, onRestore }: { scope: string; onReadiness: (message: string) => void; connectionsOpen: boolean; onOpenConnections: () => void; actionRef: Ref<SellingActions>; onAutomaticHandled: (names: string[]) => void; onBusyChange: (busy: boolean) => void; prepared: boolean; listing: SellProduct; photos: SellPhoto[]; selected: string[]; onPhotosUploaded: (photos: SellPhoto[]) => void; onNewListing: () => void; onRestore: (listing: SellProduct, photos: SellPhoto[]) => void }) {
+export function SellPublishing({ scope, onReadiness, onTargetsReady, connectionsOpen, onOpenConnections, actionRef, onAutomaticHandled, listing, photos, selected, prepared, onBusyChange, onPhotosUploaded, onNewListing, onRestore }: { scope: string; onReadiness: (message: string) => void; onTargetsReady: (ready: boolean) => void; connectionsOpen: boolean; onOpenConnections: () => void; actionRef: Ref<SellingActions>; onAutomaticHandled: (names: string[]) => void; onBusyChange: (busy: boolean) => void; prepared: boolean; listing: SellProduct; photos: SellPhoto[]; selected: string[]; onPhotosUploaded: (photos: SellPhoto[]) => void; onNewListing: () => void; onRestore: (listing: SellProduct, photos: SellPhoto[]) => void }) {
   const storageKey = sellerCacheKey(scope, "publication");
   const sellingRequest = useCallback((path: string, method?: string, body?: unknown) =>
     requestForSeller(path, method, body, scope), [scope]);
@@ -40,8 +40,9 @@ export function SellPublishing({ scope, onReadiness, connectionsOpen, onOpenConn
 
   const targetCount = targets.length;
   useEffect(() => {
-    onReadiness(!config ? 'Verificăm conexiunile…' : !config.available ? 'Publicarea automată nu este activată încă. Poți pregăti anunțul și continua manual.' : !signedIn ? 'Autentifică-te pentru a trimite din conturile tale.' : targetCount ? `${targetCount} integrări pregătite pentru trimitere. Restul platformelor necesită finalizare manuală.` : 'Nicio integrare pregătită. Conectează conturile și completează detaliile platformei.');
-  }, [config, signedIn, targetCount, onReadiness]);
+    onTargetsReady(targetCount > 0);
+    onReadiness(!config && loaded ? 'Nu am putut verifica publicarea directă. Poți continua manual.' : !config ? 'Verificăm conexiunile…' : !config.available ? 'Publicarea automată nu este activată încă. Poți pregăti anunțul și continua manual.' : !signedIn ? 'Autentifică-te pentru a trimite din conturile tale.' : targetCount ? `${targetCount} integrări pregătite pentru trimitere. Restul platformelor necesită finalizare manuală.` : 'Nicio integrare pregătită. Conectează conturile și completează detaliile platformei.');
+  }, [config, loaded, signedIn, targetCount, onReadiness, onTargetsReady]);
 
   useEffect(() => {
     let active = true;
@@ -70,7 +71,7 @@ export function SellPublishing({ scope, onReadiness, connectionsOpen, onOpenConn
           }
           if (active) setSignedIn(true);
         }
-      } catch { if (active) setNotice('Conectează-te și verifică disponibilitatea publicării.'); }
+      } catch { if (active) setNotice('Verifică disponibilitatea publicării sau continuă manual.'); }
       finally { if (active) setLoaded(true); }
     }
     void load(); return () => { active = false; };
@@ -96,7 +97,7 @@ export function SellPublishing({ scope, onReadiness, connectionsOpen, onOpenConn
   }
   async function publish() {
     if (!loaded) { setNotice('Conexiunile se încarcă. Poți începe cu pașii de mai jos.'); return; }
-    if (!targets.length) { setNotice('Continuă cu platformele de mai jos. Poți conecta conturile pentru publicare directă din Setări.'); return; }
+    if (!targets.length) { setNotice('Continuă manual pe platformele de mai jos. Nu am trimis anunțul.'); return; }
     if (targets.includes('olx') && (!contactName.trim() || !olx.categoryId || !olx.cityId)) throw new Error('Completează numele de contact, categoria și localitatea OLX.');
     if (!olxSent) {
       const uploaded: SellPhoto[] = [];
@@ -122,7 +123,7 @@ export function SellPublishing({ scope, onReadiness, connectionsOpen, onOpenConn
   }
   return <section className="mb-6 rounded-2xl border border-black/10 bg-white p-5 sm:p-7" aria-labelledby="publish-heading">
     <div hidden={!connectionsOpen}><div className="flex flex-wrap items-start justify-between gap-4"><div><p className="mb-2 font-mono text-xs font-bold tracking-widest text-[#C51D55]">PUBLICARE DIN LIBERGENT</p><h2 id="publish-heading" className="text-2xl font-bold">Conturile tale de vânzător</h2></div><Link href="/auth/?next=%2Fvinde%2F" className="text-sm underline underline-offset-4">{signedIn ? "Cont LiberGent" : "Autentifică-te"}</Link></div>
-    <p className="my-4 max-w-3xl text-sm leading-relaxed">Conectează conturile o singură dată. La următorul anunț, folosim automat integrările pregătite.</p>
+    <p className="my-4 max-w-3xl text-sm leading-relaxed">Verifică opțiunile fiecărei platforme. Poți continua manual fără să conectezi un cont.</p>
     {config && !config.available && <p className="mb-5 border border-[#101010]/30 bg-white p-4 text-sm">Publicarea directă nu este activată încă pe acest server. Anunțul rămâne disponibil pentru publicare manuală.</p>}
     {history.length > 0 && <label className="mb-5 block max-w-xl text-sm font-semibold">Anunțurile tale salvate (ultimele 100)<select disabled={busy} className={control} value={history.some((draft) => draft.id === id) ? id : ''} onChange={(event) => {
       const draftId = event.target.value; if (!draftId) return;
@@ -149,15 +150,15 @@ export function SellPublishing({ scope, onReadiness, connectionsOpen, onOpenConn
           <OlxPublishingSettings value={olx} onChange={setOlx} />
         </>}
       </div>
-      <div className="rounded-xl border border-black/15 bg-[#F3F0E7]/30 p-4"><div className="flex items-center justify-between"><h3 className="font-bold">Okazii</h3><span className="font-mono text-xs">Prin import</span></div><p className="my-3 text-sm">Configurezi o singură dată adresa feed-ului în magazinul tău Okazii. Următoarele anunțuri se adaugă în același feed.</p><button type="button" className={button} disabled={!config?.okazii || busy} onClick={() => run(async () => { const data = await sellingRequest('/okazii/connect', 'POST'); setFeedUrl(data.url); })}>Obține linkul de conectare</button>{feedUrl && <div className="my-3"><label className="text-xs">Linkul magazinului tău<input readOnly value={feedUrl} className={control} onFocus={(event) => event.target.select()} /></label><button type="button" className={`${button} mt-2`} onClick={() => run(async () => { await navigator.clipboard.writeText(feedUrl); setNotice('Link copiat. Adaugă-l la Import automat în Okazii.'); })}>Copiază linkul</button><p className="mt-2 text-xs">Link pregătit. Conectarea se finalizează în contul Okazii.</p></div>}<ol className="ml-5 mt-4 list-decimal space-y-2 text-sm"><li>Obține și copiază linkul de conectare.</li><li>În Okazii, alege Import produse → Import automat și adaugă adresa feed-ului.</li><li>Asociază categoriile și configurează livrarea, plata și actualizarea.</li></ol><a className="mt-4 inline-block text-xs underline" href="https://ajutor.okazii.ro/magazine-okazii-ro/import-produse.html" target="_blank" rel="noopener noreferrer">Instrucțiuni Okazii ↗</a><label className="mt-5 flex items-center gap-2 text-sm"><input type="checkbox" checked={submitOkazii} disabled={!selected.includes('Okazii') || !config?.okazii} onChange={(event) => setSubmitOkazii(event.target.checked)} />Include în feed-ul Okazii{!selected.includes('Okazii') && ' — selectează Okazii mai sus'}</label><p className="mt-3 text-xs text-[#555]">Titlul din feed este limitat la 80 de caractere. Importul și publicarea sunt gestionate de Okazii.</p></div>
+      <div className="rounded-xl border border-black/15 bg-[#F3F0E7]/30 p-4"><div className="flex items-center justify-between"><h3 className="font-bold">Okazii</h3><span className="font-mono text-xs">{config?.okazii ? 'Prin import' : 'Import indisponibil'}</span></div><p className="my-3 text-sm">Configurezi o singură dată adresa feed-ului în magazinul tău Okazii. Următoarele anunțuri se adaugă în același feed.</p><button type="button" className={button} disabled={!config?.okazii || busy} onClick={() => run(async () => { const data = await sellingRequest('/okazii/connect', 'POST'); setFeedUrl(data.url); })}>Obține linkul de conectare</button>{feedUrl && <div className="my-3"><label className="text-xs">Linkul magazinului tău<input readOnly value={feedUrl} className={control} onFocus={(event) => event.target.select()} /></label><button type="button" className={`${button} mt-2`} onClick={() => run(async () => { await navigator.clipboard.writeText(feedUrl); setNotice('Link copiat. Adaugă-l la Import automat în Okazii.'); })}>Copiază linkul</button><p className="mt-2 text-xs">Link pregătit. Conectarea se finalizează în contul Okazii.</p></div>}<ol className="ml-5 mt-4 list-decimal space-y-2 text-sm"><li>Obține și copiază linkul de conectare.</li><li>În Okazii, alege Import produse → Import automat și adaugă adresa feed-ului.</li><li>Asociază categoriile și configurează livrarea, plata și actualizarea.</li></ol><a className="mt-4 inline-block text-xs underline" href="https://ajutor.okazii.ro/magazine-okazii-ro/import-produse.html" target="_blank" rel="noopener noreferrer">Instrucțiuni Okazii ↗</a><label className="mt-5 flex items-center gap-2 text-sm"><input type="checkbox" checked={submitOkazii} disabled={!selected.includes('Okazii') || !config?.okazii} onChange={(event) => setSubmitOkazii(event.target.checked)} />Include în feed-ul Okazii{!selected.includes('Okazii') && ' — selectează Okazii mai sus'}</label><p className="mt-3 text-xs text-[#555]">Titlul din feed este limitat la 80 de caractere. Importul și publicarea sunt gestionate de Okazii.</p></div>
     </fieldset>
     <div className="mt-5 divide-y divide-black/10 rounded-xl border border-black/10">
       {sellingMarketplaces.filter((market) => !["OLX", "Okazii"].includes(market.name)).map((market) => <div key={market.name} className="flex items-center justify-between gap-3 px-4 py-3"><span className="text-sm font-semibold">{market.name}</span><span className="rounded-full bg-black/5 px-3 py-1 text-xs">Finalizare manuală</span></div>)}
     </div>
     <p className="mt-3 text-xs text-[#555]">Aceste platforme nu sunt conectate pentru publicare automată. Îți pregătim anunțul și te ghidăm la publicare.</p>
     </div>
-    {!connectionsOpen && <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-semibold">Rezultatul trimiterii</h2><button type="button" onClick={onOpenConnections} className="text-sm underline">Conectează platformele</button></div>}
-    <div hidden={connectionsOpen && !prepared}><p className="mb-3 mt-5 text-xs text-[#555]">{!prepared && "Completează formularul și apasă Trimite anunțul. "}Prin trimitere, fotografiile devin accesibile prin link pentru platformele selectate. Butonul nu cumpără promovări sau pachete.</p>
+    {!connectionsOpen && <div className="mb-4 flex items-center justify-between gap-3"><h2 className="font-semibold">Starea anunțului</h2><button type="button" onClick={onOpenConnections} className="text-sm underline">Conectează platformele</button></div>}
+    <div hidden={connectionsOpen && !prepared}><p className="mb-3 mt-5 text-xs text-[#555]">{!prepared && "Completează formularul și verifică opțiunile de publicare. "}Doar la trimiterea prin integrare, fotografiile devin accesibile prin link pentru platformele selectate. Butonul nu cumpără promovări sau pachete.</p>
     {olxSent && <p className="my-3 text-sm">Acest anunț a fost deja trimis către OLX. Starea de mai jos se referă la versiunea salvată la trimitere. Modificările din formular nu actualizează anunțul OLX.</p>}
     <div className="flex flex-wrap gap-3"><button hidden={!prepared || !targets.length} type="button" disabled={busy || !loaded || !targets.length || !prepared} className={`${button} bg-[#FF4F8B]`} onClick={() => run(publish)}><Send size={16} />{busy ? 'Se procesează…' : `Trimite din nou doar către integrările pregătite (${targets.length})`}</button><button type="button" disabled={busy || !config?.available} className={button} onClick={() => run(async () => { const response = await sellingRequest('/refresh', 'POST', { id }); setResults(response.publications); const connections = await sellingRequest('/connections'); setConnected(connections.connections.some((connection: { platform: string }) => connection.platform === 'olx')); })}><RefreshCw size={16} />Verifică starea</button><button type="button" disabled={busy} className={button} onClick={() => { setId(crypto.randomUUID()); setContactName(''); setPhone(''); setOlx({ ...initialOlx, cityId: olx.cityId, districtId: olx.districtId, advertiserType: olx.advertiserType }); setResults([]); setNotice('Anunț nou. Publicările precedente rămân în conturile platformelor.'); onNewListing(); }}>Alt produs / anunț nou</button></div>
 

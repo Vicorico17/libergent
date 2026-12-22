@@ -230,3 +230,52 @@ test('agent offers preserve price evidence without inventing currency, totals or
   assert.deepEqual(result.coverage, { requested: 2, succeeded: 1, failed: ['publi24.ro'], detailFailures: 1, returned: 2 });
   assert.ok(result.items[0].offer.uncertainties.includes('detail_unavailable'));
 });
+
+test('explicit invalid modes fail closed and legacy keys report their existing live behavior', async () => {
+  for (const mode of ['Test', '', null]) {
+    const auth = await authenticateIntegration(request(), await env({ mode }));
+    assert.equal(auth.response?.status, 503);
+  }
+  assert.equal((await authenticateIntegration(request(), await env())).config.mode, 'live');
+});
+
+test('changing mode for one static ID never serves opposite-mode snapshots', async () => {
+  const state = { storage: storage() };
+  const sandbox = new IntegrationGateway(state, await env({ mode: 'test' }));
+  const live = new IntegrationGateway(state, await env({ mode: 'live' }));
+  live.search = async () => ({ mode: 'live', searchedAt: new Date().toISOString(),
+    expiresAt: new Date(Date.now() + 900000).toISOString(), sources: [{ status: 'ok' }], items: [] });
+  const params = parseIntegrationQuery(new URL(request().url), config);
+  const oldKey = `cache:${await keyHash(JSON.stringify(params))}`;
+  const simulated = await (await sandbox.fetch(request())).json();
+  assert.equal(simulated.simulated, true);
+  await state.storage.put(oldKey, simulated);
+  const firstLive = await (await live.fetch(request())).json();
+  assert.equal(firstLive.mode, 'live');
+  assert.equal(firstLive.cache.status, 'miss');
+  const nextSandbox = await (await sandbox.fetch(request())).json();
+  assert.equal(nextSandbox.mode, 'test');
+  assert.equal(nextSandbox.cache.status, 'hit');
+  assert.equal(nextSandbox.quota.day.remaining, 97);
+});
+
+test('UTC quota rollover and protocol metering are independent of rejected search inputs', async t => {
+  const state = { storage: storage() };
+  let now = Date.parse('2026-10-30T23:59:58Z');
+  t.mock.method(Date, 'now', () => now);
+  const gateway = new IntegrationGateway(state, await env({ mode: 'test', perDay: 1 }));
+  const admission = () => gateway.fetch(new Request('https://gateway.internal/internal/mcp-admission', { method: 'POST' }));
+  assert.equal((await gateway.fetch(request('q='))).status, 400);
+  assert.equal((await gateway.fetch(request(undefined, 'invalid'))).status, 401);
+  assert.equal((await admission()).status, 200);
+  assert.equal(await state.storage.get('usage'), undefined);
+  assert.equal((await gateway.fetch(request())).status, 200);
+  const denied = await gateway.fetch(request());
+  assert.equal(denied.status, 429);
+  assert.equal(denied.headers.get('retry-after'), '2');
+  assert.equal((await state.storage.get('usage')).dayCount, 1);
+  assert.equal((await state.storage.get('mcp-usage')).dayCount, 1);
+  now += 2000;
+  assert.equal((await gateway.fetch(request())).status, 200);
+  assert.equal((await state.storage.get('usage')).dayCount, 1);
+});

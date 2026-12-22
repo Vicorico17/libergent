@@ -196,3 +196,42 @@ test("MCP listing details enforce the same adult-content gate as the website", a
   assert.match(JSON.stringify(result.content), /18 ani/);
   assert.equal(result.structuredContent, undefined);
 });
+
+test("MCP advertises noauth metadata through SDK discovery", async t => {
+  const client = await connect(t);
+  const { tools } = await client.listTools();
+  for (const tool of tools) assert.deepEqual(tool._meta?.securitySchemes, [{ type: "noauth" }]);
+});
+
+test("MCP logs one outcome without query text per successful or refused search", async t => {
+  const events = [];
+  t.mock.method(console, "log", line => {
+    if (line.includes("libergent_mcp_usage")) events.push(JSON.parse(line));
+  });
+  let attempts = 0;
+  const client = await connect(t, {
+    MCP_SEARCH_LIMITER: { limit: async () => ({ success: ++attempts === 1 }) }
+  });
+  const call = () => client.callTool({ name: "search_products", arguments: { query: "iphone" } });
+  assert.equal((await call()).structuredContent.data.usage.billable, false);
+  assert.equal((await call()).isError, true);
+  assert.deepEqual(events.map(event => event.outcome), ["complete", "rate_limited"]);
+  assert.ok(!JSON.stringify(events).includes("iphone"));
+});
+
+test("MCP rejects malformed search responses without leaking upstream diagnostics", async t => {
+  const responses = [
+    () => Response.json({}),
+    () => new Response("private diagnostic", { status: 502 }),
+    () => { throw new Error("private diagnostic"); }
+  ];
+  const client = await connect(t, {}, (url, init) => handleMcp(new Request(url, init),
+    { LIBERGENT_MCP_ENABLED: "1" }, () => responses.shift()()));
+  for (let remaining = responses.length; remaining; remaining--) {
+    const result = await client.callTool({ name: "search_products", arguments: { query: "iphone" } });
+    assert.equal(result.isError, true);
+    assert.equal(result.structuredContent, undefined);
+    assert.match(result.content[0].text, /service unavailable/i);
+    assert.doesNotMatch(result.content[0].text, /private diagnostic/i);
+  }
+});

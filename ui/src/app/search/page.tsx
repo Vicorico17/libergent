@@ -1,5 +1,6 @@
 "use client"
 
+import { readSearchResponse, hasPartialCoverage } from "./search-recovery"
 import { ImageSearch } from "@/components/ImageSearch";
 import { highValueGuide } from "@/lib/high-value"
 
@@ -407,7 +408,7 @@ function VehicleCompareTray({ items, onRemove, onInspect }: { items: SearchResul
     { label: "Preț", value: (item: SearchResultItem) => item.priceLabel },
     { label: "Verdict preț", value: (item: SearchResultItem) => item.priceInsight.label || "date insuficiente" },
     { label: "Deal", value: (item: SearchResultItem) => `${item.dealQuality.label} · ${item.dealQuality.score}%` },
-    { label: "Risc", value: (item: SearchResultItem) => item.riskFlags.length ? item.riskFlags.slice(0, 2).map((flag) => flag.label).join(" · ") : "risc redus" },
+    { label: "Risc", value: (item: SearchResultItem) => item.riskFlags.length ? item.riskFlags.slice(0, 2).map((flag) => flag.label).join(" · ") : "Niciun semnal de risc detectat" },
     { label: "Încredere date", value: (item: SearchResultItem) => `${item.evidenceConfidence.score}% · ${item.evidenceConfidence.label}` },
     { label: "Seller", value: (item: SearchResultItem) => item.sellerType || "nespecificat" },
     { label: "Publicat", value: (item: SearchResultItem) => item.postedDateLabel },
@@ -486,40 +487,6 @@ function readSearchFiltersStorage(): {
   }
 }
 
-async function readJsonResponse(response: Response): Promise<SearchPayload> {
-  const body = await response.text()
-  if (!body.trim()) return {}
-
-  try {
-    return JSON.parse(body) as SearchPayload
-  } catch {
-    const looksLikeHtml = /^\s*</.test(body)
-    const contentType = response.headers.get("content-type")?.split(";")[0]?.trim()
-    const title = looksLikeHtml
-      ? body.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/\s+/g, " ").trim()
-      : undefined
-    const safeTitle = title?.replace(/<[^>]+>/g, "").slice(0, 100)
-    let responsePath = ""
-    try {
-      const finalUrl = new URL(response.url)
-      responsePath = finalUrl.pathname
-    } catch {
-      // Some mocked or opaque responses do not expose a URL.
-    }
-    const details = [
-      `HTTP ${response.status}`,
-      contentType,
-      safeTitle ? `„${safeTitle}”` : undefined,
-      response.redirected && responsePath ? `redirecționat către ${responsePath}` : undefined
-    ].filter(Boolean).join(" · ")
-    throw new Error(
-      looksLikeHtml
-        ? `API-ul de căutare a returnat HTML în loc de JSON (${details}). Reîncarcă pagina și încearcă din nou.`
-        : "API-ul de căutare a returnat un răspuns JSON invalid."
-    )
-  }
-}
-
 function isGreatAgentDeal(item: SearchResultItem) {
   return item.recommendation.strong && item.score >= 80
 }
@@ -586,7 +553,7 @@ function AgentScoreBadge({ item, compact = false }: { item: SearchResultItem; co
         fontFamily: MONO,
       }}
     >
-      Recomandare solidă
+      Ofertă de comparat
     </span>
   )
 }
@@ -713,7 +680,7 @@ function RiskFlagChips({ item, compact = false }: { item: SearchResultItem; comp
   if (!flags.length) {
     return (
       <span className="text-[10px] font-bold uppercase" style={{ color: GREEN }}>
-        risc redus
+        Niciun semnal de risc detectat
       </span>
     )
   }
@@ -753,7 +720,6 @@ function DealQualitySummary({ item, compact = false }: { item: SearchResultItem;
         {[
           { label: "produs", score: item.dealQuality.productMatch },
           { label: "preț", score: item.dealQuality.price },
-          { label: "risc", score: item.dealQuality.risk },
           { label: "date", score: item.dealQuality.confidence },
         ].map(({ label, score }) => (
           <div key={label} className="min-w-0">
@@ -1038,12 +1004,12 @@ function FilterPanel({ sort, setSort, sources, toggleSource, sourceTypes, toggle
         <div className="flex flex-col gap-3">
           <FilterLabel>Preț (RON)</FilterLabel>
           <div className="flex items-center gap-2">
-            <input type="number" min="0" inputMode="numeric" placeholder="MIN" value={priceMin} onChange={(e) => setPriceMin(e.target.value)}
-              className="w-full text-[11px] p-2 text-center uppercase focus:outline-none placeholder:opacity-30"
+            <input type="number" min="0" inputMode="numeric" aria-label="Preț minim (RON)" placeholder="MIN" value={priceMin} onChange={(e) => setPriceMin(e.target.value)}
+              className="w-full text-[11px] p-2 text-center uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black placeholder:opacity-70"
               style={{ background: "white", border: `1px solid ${INK}`, fontFamily: MONO, color: INK }} />
             <span className="text-[11px] font-bold flex-none">—</span>
-            <input type="number" min="0" inputMode="numeric" placeholder="MAX" value={priceMax} onChange={(e) => setPriceMax(e.target.value)}
-              className="w-full text-[11px] p-2 text-center uppercase focus:outline-none placeholder:opacity-30"
+            <input type="number" min="0" inputMode="numeric" aria-label="Preț maxim (RON)" placeholder="MAX" value={priceMax} onChange={(e) => setPriceMax(e.target.value)}
+              className="w-full text-[11px] p-2 text-center uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black placeholder:opacity-70"
               style={{ background: "white", border: `1px solid ${INK}`, fontFamily: MONO, color: INK }} />
           </div>
         </div>
@@ -1640,10 +1606,11 @@ function RecommendationCard({ item, query, searchTier, isLoggedIn, conversationS
             </div>
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-4">
-                <span className="text-[11px] uppercase font-bold w-24">Scor Agent:</span>
+                <span className="text-[11px] uppercase font-bold w-24">Scor orientativ:</span>
                 <ScoreBar score={item.score} total={10} />
                 <span className="text-[13px] font-bold ml-2" style={{ color: PINK }}>{item.score}%</span>
               </div>
+              <p className="text-sm">Scorul compară ofertele găsite. Nu garantează siguranța tranzacției. Verifică separat starea și autenticitatea produsului.</p>
               <div className="flex items-center gap-4">
                 <span className="text-[11px] uppercase font-bold w-24">Condiție:</span>
                 <span className="text-[11px] uppercase font-bold px-2 py-0.5" style={{ background: INK, color: "white" }}>
@@ -2073,7 +2040,6 @@ function ListingDetailDrawer({ item, query, searchTier, isLoggedIn, conversation
             <DetailMetric label="Interval fair" value={`${formatRon(item.priceInsight.fairLowRon)} - ${formatRon(item.priceInsight.fairHighRon)}`} />
             <DetailMetric label="Diferență față de piață" value={formatSignedPercent(item.priceInsight.priceDeltaPct) || "n/a"} />
             <DetailMetric label="Scor produs" value={`${item.dealQuality.productMatch}%`} />
-            <DetailMetric label="Scor risc" value={`${item.dealQuality.risk}%`} />
             <DetailMetric label="Încredere date" value={`${item.evidenceConfidence.score}% · ${item.evidenceConfidence.label}`} />
           </section>
 
@@ -2664,7 +2630,7 @@ function SearchResultsContent() {
         setShowLoader(true)
         const response = await fetch(`${searchEndpoint}?${params.toString()}`, { method: metered ? "POST" : "GET", signal: controller.signal, headers })
         if (metered) window.dispatchEvent(new Event("libergent:credits"))
-        const payload = await readJsonResponse(response)
+        const payload: SearchPayload = await readSearchResponse(response)
         if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError")
         if (!response.ok || payload.error) {
           if (metered && ["search_refunded", "request_expired"].includes(payload.code || "")) {
@@ -2910,7 +2876,7 @@ function SearchResultsContent() {
   const visibleRegularResults = [...visibleUsedResults, ...visibleNewBenchmarkResults, ...visibleMixedResults]
 
   const missingSources = [...new Set([...marketplaceStatus.failed, ...marketplaceStatus.blocked])]
-  const partial = !isLoading && !error && marketplaceStatus.successful > 0 && missingSources.length > 0
+  const partial = !isLoading && hasPartialCoverage(marketplaceStatus.successful, marketplaceStatus.total, missingSources)
   const marketplaceValue = marketplaceStatus.total ? `${marketplaceStatus.successful}/${marketplaceStatus.total}` : "0/0"
   const updatedLabel = searchedAt ? formatDateTime(searchedAt) : "în timp real"
   const statusLabel = !query ? "Introduceți o căutare" : needsStart ? "Căutare pregătită" : isLoading ? "Căutare în curs" : error ? "Căutare nereușită" : partial ? "Rezultate parțiale" : "Căutare finalizată"
@@ -3007,8 +2973,8 @@ function SearchResultsContent() {
             </Link>
           )}
           <div className="flex items-center gap-3 text-[11px] uppercase font-bold px-3 py-1.5" style={{ background: "white", border: `1px solid ${INK}` }}>
-            <div className="w-2 h-2 animate-pulse" style={{ background: "#22C55E" }} />
-            <span title="Momentul colectării ofertelor. Folosește Verifică oferte noi pentru o nouă căutare.">Rezultate din <span className="mx-2">|</span> {updatedLabel === "în timp real" ? time : updatedLabel}</span>
+            {searchedAt && <div className="w-2 h-2 animate-pulse" style={{ background: "#22C55E" }} />}
+            <span title="Momentul colectării ofertelor. Folosește Verifică oferte noi pentru o nouă căutare.">{searchedAt ? `Rezultate din | ${updatedLabel}` : isLoading ? "Căutăm oferte…" : "Ora colectării indisponibilă"}</span>
           </div>
         </div>
       </header>}
@@ -3018,7 +2984,7 @@ function SearchResultsContent() {
         <p>Reîncărcarea păstrează rezultatele în această filă până la 24 de ore. Prețurile și disponibilitatea se pot schimba.</p>
         {partial && <div role="status" className="basis-full border-l-4 border-amber-600 bg-amber-50 p-3 text-sm leading-relaxed">
           <strong>Rezultate parțiale · {marketplaceValue} surse au răspuns.</strong>
-          <p>Nu am putut verifica toate ofertele de pe {missingSources.join(", ")}. Poți păstra filtrele și verifica din nou mai târziu.</p>
+          <p>Nu am putut verifica toate ofertele {missingSources.length ? `de pe ${missingSources.join(", ")}` : "din sursele selectate"}. Poți păstra filtrele și verifica din nou mai târziu.</p>
         </div>}
         {snapshotNotice && <p role="status" className="basis-full">{snapshotNotice}</p>}
         {snapshotStorageWarning && <p role="alert" className="basis-full">{snapshotStorageWarning}</p>}
@@ -3125,7 +3091,7 @@ function SearchResultsContent() {
           <div className="flex items-start gap-3">
             <div className="flex h-9 w-9 flex-none items-center justify-center" style={{ border: `1px solid ${INK}`, background: PINK }}><Lock size={15} strokeWidth={2.4} /></div>
             <div>
-              <div className="text-[10px] font-bold uppercase" style={{ color: PINK }}>Mai multe oferte. Mai multă siguranță.</div>
+              <div className="text-[10px] font-bold uppercase" style={{ color: PINK }}>Comparații extinse cu Premium</div>
               <p className="mt-1 max-w-3xl text-[10px] uppercase leading-relaxed" style={{ color: `${INK}99` }}>Lasă Premium să compare mai profund și să-ți arate dacă există o alegere mai bună pentru banii tăi.</p>
             </div>
           </div>
@@ -3275,11 +3241,14 @@ function SearchResultsContent() {
           </section>
 
           {error && (
-            <section className="p-4 text-[12px] uppercase font-bold" style={{ border: `1px solid ${INK}`, background: "white", color: PINK }}>
+            <section role="alert" className="p-4 text-[12px] uppercase font-bold" style={{ border: `1px solid ${INK}`, background: "white", color: PINK }}>
               <span>&gt; {error}</span>
             </section>
           )}
 
+          {!shownBestOffer && visibleRegularResults.length > 0 && (
+            <p className="text-sm">Scorurile sunt orientative. Verifică separat starea și autenticitatea produsului înainte de plată.</p>
+          )}
           {shownBestOffer && <RecommendationCard item={shownBestOffer} query={query} searchTier={effectiveSearchTier} isLoggedIn={isLoggedIn} conversationStatus={shownBestOffer.url ? conversationStatuses[shownBestOffer.url] : undefined} onInspect={setSelectedListing} onFeedback={handleOfferFeedback} />}
           {!isLoading && comparisonReference && !isLikelyVehicleSearch(query) && (
             <BuyingComparison reference={comparisonReference} candidates={comparisonCandidates} onInspect={setSelectedListing} />
