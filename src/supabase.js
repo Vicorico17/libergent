@@ -879,12 +879,12 @@ export async function readTopKeywordsFromSupabase({ limit = HISTORY_TOP_KEYWORD_
   return Array.isArray(rows) ? rows.map((row) => mapCountRow(row, "keyword")) : [];
 }
 
-export async function readRecentDiscoverySeedQueries({ limit = 100, days = 14, minimumSearchCount = 3 } = {}, env = process.env) {
+export async function readRecentDiscoverySeedQueries({ limit = 100, days = 14, minimumSearchCount = 3, schedulerOnly = false } = {}, env = process.env) {
   const config = getSupabaseConfig(env);
   if (!config) return [];
   const since = new Date(Date.now() - Math.max(1, days) * 24 * 60 * 60 * 1000).toISOString();
   const query = new URLSearchParams({
-    select: "query,search_count,last_searched_at",
+    select: schedulerOnly ? "query,search_count" : "query,search_count,last_searched_at",
     last_searched_at: `gte.${since}`,
     search_count: `gte.${Math.max(1, minimumSearchCount)}`,
     order: "search_count.desc,last_searched_at.desc",
@@ -918,11 +918,11 @@ export async function upsertDiscoveryProbeTerms(terms = [], env = process.env) {
   return rows.length;
 }
 
-export async function listDiscoveryProbeTerms({ limit = 100 } = {}, env = process.env) {
+export async function listDiscoveryProbeTerms({ limit = 100, schedulerOnly = false } = {}, env = process.env) {
   const config = getSupabaseConfig(env);
   if (!config) return [];
   const query = new URLSearchParams({
-    select: "query,origin,parent_query,search_count,priority,useful_count,irrelevant_count,status,last_probed_at,created_at",
+    select: schedulerOnly ? "query,origin,parent_query,status" : "query,origin,parent_query,search_count,priority,useful_count,irrelevant_count,status,last_probed_at,created_at",
     status: "eq.queued",
     order: "priority.desc,last_probed_at.asc.nullsfirst,search_count.desc",
     limit: String(Math.max(1, Math.min(200, limit)))
@@ -988,11 +988,11 @@ export async function insertDiscoveryProbeRun(entry, env = process.env) {
   return true;
 }
 
-export async function listDiscoveryProbeRuns({ limit = 30 } = {}, env = process.env) {
+export async function listDiscoveryProbeRuns({ limit = 30, schedulerOnly = false } = {}, env = process.env) {
   const config = getSupabaseConfig(env);
   if (!config) return [];
   const query = new URLSearchParams({
-    select: "id,query,source_site,parent_query,outcome,results_count,parsed_count,failed_sources,offers,suggested_queries,elapsed_ms,error,searched_at",
+    select: schedulerOnly ? "query,source_site,outcome,parsed_count,failed_sources,error,searched_at" : "id,query,source_site,parent_query,outcome,results_count,parsed_count,failed_sources,offers,suggested_queries,elapsed_ms,error,searched_at",
     order: "searched_at.desc",
     limit: String(Math.max(1, Math.min(100, limit)))
   });
