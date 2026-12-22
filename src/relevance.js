@@ -690,6 +690,24 @@ const CATEGORY_PRICE_FLOORS_RON = {
   kitchen: 80
 };
 
+// Exact Romanian noun forms after diacritic folding. Avoid generic
+// stemming, which can collapse unrelated products and model names.
+const DOG_FORMS = Object.freeze(["caine", "caini", "cainele", "cainii", "cainelui", "cainilor"]);
+const CAT_FORMS = Object.freeze(["pisica", "pisici", "pisicile", "pisicii", "pisicilor"]);
+export function petForms(token) {
+  if (DOG_FORMS.includes(token)) return DOG_FORMS;
+  if (CAT_FORMS.includes(token)) return CAT_FORMS;
+  return null;
+}
+
+export function conflictsWithPetSpecies(queryTokens, titleTokens) {
+  const has = (tokens, forms) => forms.some(token => tokens.has(token));
+  const dog = has(queryTokens, DOG_FORMS);
+  const cat = has(queryTokens, CAT_FORMS);
+  if (dog === cat) return false;
+  return has(titleTokens, dog ? CAT_FORMS : DOG_FORMS) && !has(titleTokens, dog ? DOG_FORMS : CAT_FORMS);
+}
+
 const TOKEN_VARIANTS = {
   "1tb": ["1024gb"], "1024gb": ["1tb"],
   "2tb": ["2048gb"], "2048gb": ["2tb"],
@@ -762,7 +780,8 @@ function escapeRegExp(value) {
 
 function getTokenVariants(token) {
   const normalized = normalizeText(token);
-  return [normalized, ...(TOKEN_VARIANTS[normalized] || [])];
+  const variants = Object.hasOwn(TOKEN_VARIANTS, normalized) ? TOKEN_VARIANTS[normalized] : [];
+  return petForms(normalized) || [normalized, ...variants];
 }
 
 function tokenSetHasTerm(tokens, term) {
@@ -1157,6 +1176,9 @@ function detectModelVariantMismatch({ title, text, queryProfile }) {
   const queryTokens = new Set(queryProfile.tokens);
   const titleTokens = new Set(tokenize(normalizedTitle));
   const textTokens = new Set(tokenize(normalizedText));
+  if (conflictsWithPetSpecies(queryTokens, titleTokens)) {
+    return { mismatch: true, reason: "pet_species_mismatch" };
+  }
   // A description can mention upgrades and comparisons to other products.
   // Explicit title specs take precedence over that secondary evidence.
   const hasTitlePhoneModel = /\b(?:iphone\s*\d|(?:samsung\s*(?:galaxy\s*)?|galaxy\s*)[sa]\d)/.test(normalizedTitle);
