@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyListingIntent, normalizeText } from "./relevance.js";
+import { createListingClassifier, classifyListingIntent, normalizeText } from "./relevance.js";
 
 test("lowercase vocabulary keeps the same result as the full normalization path", () => {
   for (const token of ["a", "iphone", "baterie", "pentru", "ram", "husa", "samsung", "samsunggalaxy", "samsunggalaxyx", "constructor"]) {
@@ -710,5 +710,22 @@ test("Apple TV requires the streaming device rather than an Apple keyword or com
     const result = classifyListingIntent({ title, priceRon: 500 }, "apple tv");
     assert.equal(result.isRecommendedCandidate, true, title);
     assert.equal(result.queryCategory, "streaming_device");
+  }
+});
+
+test("batch classification preserves independent results across queries and mutations", () => {
+  const queries = ["iphone 13", "Samsung S21", "Dacia Logan 2018", "pisica", "carte iPhone", ""];
+  const classifiers = queries.map(query => createListingClassifier(query));
+  for (const title of ["Apple iPhone 13 128GB", "Husa iPhone 13", "Samsung S21 defect", "Dacia Logan 2018", "Pisica", "Manual iPhone"]) {
+    const item = { title, price: "100 lei" };
+    classifiers.forEach((classify, i) => {
+      const expected = classifyListingIntent(item, queries[i]);
+      const first = classify(item);
+      assert.deepEqual(first, expected);
+      first.anchorTerms.push("mutation");
+      first.brandTerms.length = 0;
+      first.keywordSignals.queryKeywords.push("mutation");
+      assert.deepEqual(classify(item), expected);
+    });
   }
 });

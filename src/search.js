@@ -1,5 +1,5 @@
 import { fetchScrape } from "./scrape-transport.js";
-import { isCollectionCandidate } from "./aggregate.js";
+import { createCollectionPredicate } from "./aggregate.js";
 import { uniqueListings } from "./listing-identity.js";
 import { isChallengeHtml, extractionOutcome, scrapeError } from "./scrape-outcome.js";
 import { buildListingSchema } from "./schema.js";
@@ -500,9 +500,10 @@ export async function runSearch({ provider, site, query, limit, maxPages, signal
   const cappedMaxPages = Math.min(maxPages ?? site.defaultMaxPages ?? site.maxPages ?? 1, site.maxPages ?? 1);
 
   const candidateLimit = Math.min(250, Math.max(pageSize, effectiveLimit, 100));
+  const eligible = createCollectionPredicate(marketplaceQuery, condition, allowAdult);
   const eligibility = new WeakMap();
   const qualifies = item => {
-    if (!eligibility.has(item)) eligibility.set(item, isCollectionCandidate(item, marketplaceQuery, condition, allowAdult));
+    if (!eligibility.has(item)) eligibility.set(item, eligible(item));
     return eligibility.get(item);
   };
   const qualifiedCount = items => items.filter(qualifies).length;

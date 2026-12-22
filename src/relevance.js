@@ -1322,9 +1322,9 @@ function buildKeywordSignals({ queryProfile, matchStats, negativeMatches, varian
   const negativeKeywords = [...new Set(negativeMatches.map((match) => match.term).filter(Boolean))];
 
   return {
-    queryKeywords: queryProfile.tokens,
-    expandedKeywords: queryProfile.expandedTokens,
-    brandKeywords: queryProfile.brandTerms,
+    queryKeywords: [...queryProfile.tokens],
+    expandedKeywords: [...queryProfile.expandedTokens],
+    brandKeywords: [...queryProfile.brandTerms],
     matchedKeywords,
     matchedTitleKeywords: [...new Set(matchedTitleKeywords)],
     missingKeywords,
@@ -1591,7 +1591,16 @@ function scoreRelevance({ item, queryProfile, negativeMatches, matchStats, typeC
 }
 
 export function classifyListingIntent(item, query) {
-  const queryProfile = getQueryProfile(query);
+  return classifyWithProfile(item, query, getQueryProfile(query));
+}
+
+// One immutable query per batch. Do no profile work for empty or blocked batches.
+export function createListingClassifier(query) {
+  let profile;
+  return item => classifyWithProfile(item, query, profile ??= getQueryProfile(query));
+}
+
+function classifyWithProfile(item, query, queryProfile) {
   const title = item.title || "";
   const text = normalizeText([
     item.title,
@@ -1724,8 +1733,8 @@ export function classifyListingIntent(item, query) {
     queryEntity: queryProfile.understanding.entityId,
     queryConfidence: queryProfile.understanding.confidence,
     comparableKey: queryProfile.understanding.comparableKey,
-    anchorTerms: queryProfile.expandedTokens,
-    brandTerms: queryProfile.brandTerms,
+    anchorTerms: keywordSignals.expandedKeywords,
+    brandTerms: keywordSignals.brandKeywords,
     keywordSignals,
     typeCompatibilityScore,
     intentType,
