@@ -1,6 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { classifyListingIntent } from "./relevance.js";
+import { classifyListingIntent, normalizeText } from "./relevance.js";
+
+test("lowercase vocabulary keeps the same result as the full normalization path", () => {
+  for (const token of ["a", "iphone", "baterie", "pentru", "ram", "husa", "samsung", "samsunggalaxy", "samsunggalaxyx", "constructor"]) {
+    assert.equal(normalizeText(token), normalizeText(" " + token + " "), token);
+  }
+});
+
+test("joined models, capacities and Romanian text still use the existing rewrites", () => {
+  for (const [input, expected] of [
+    ["samsunggalaxy", "samsung galaxy"], ["samsunggalaxys23", "samsung galaxy s23"],
+    ["iphone15promax", "iphone 15 pro max"], ["RTX4070Ti", "rtx 4070 ti"],
+    ["ram16", "16gb ram"], [" Husă, 128 GB! ", "husa 128gb"], ["șasiu", "sasiu"],
+    ["negru\n", "negru"], [15, "15"], ["", ""]
+  ]) assert.equal(normalizeText(input), expected, String(input));
+});
 
 test("standalone Mustang query keeps cars and rejects other Mustang products", () => {
   const query = "mustang";

@@ -729,6 +729,9 @@ const SIZE_PHRASE_ANCHORS = new Set([
 ]);
 
 export function normalizeText(value = "") {
+  // Most vocabulary lookups are already lowercase ASCII words. Model and
+  // capacity rewrites require digits, except for joined "samsunggalaxy".
+  if (typeof value === "string" && /^[a-z]+$/.test(value) && !value.startsWith("samsung")) return value;
   return normalizeCapacityTerms(normalizeModelTerms(value))
     .toLowerCase()
     .normalize("NFD")
