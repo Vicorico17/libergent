@@ -612,13 +612,13 @@ async function runDiscoveryProbe(env) {
   const sourceCursor = Number(lease.source_cursor) || 0;
   let nextSourceCursor = sourceCursor;
   try {
-    const recentRuns = await listDiscoveryProbeRuns({ limit: 100 }, env);
+    const recentRuns = await listDiscoveryProbeRuns({ limit: 100, schedulerOnly: true }, env);
     const source = chooseProbeSource(recentRuns, sourceCursor);
     if (!source) return { status: "cooling_down" };
     const { site } = source;
     nextSourceCursor = source.nextCursor;
     await upsertDiscoveryProbeTerms(discoveryProbeSeeds(), env);
-    const seeds = await readRecentDiscoverySeedQueries({ limit: 100, days: 14, minimumSearchCount: 3 }, env);
+    const seeds = await readRecentDiscoverySeedQueries({ limit: 100, days: 14, minimumSearchCount: 3, schedulerOnly: true }, env);
     const eligibleSeeds = seeds.filter((seed) => isEligibleProbeQuery(seed.query));
     await upsertDiscoveryProbeTerms(eligibleSeeds.map((seed) => ({
       query: seed.query,
@@ -627,7 +627,7 @@ async function runDiscoveryProbe(env) {
       priority: Math.min(100, 10 + Math.round(Math.log2(Math.max(1, seed.searchCount)) * 5))
     })), env);
 
-    const queuedTerms = await listDiscoveryProbeTerms({ limit: 200 }, env);
+    const queuedTerms = await listDiscoveryProbeTerms({ limit: 200, schedulerOnly: true }, env);
     term = chooseScheduledProbeTerm(queuedTerms, site, recentRuns);
     if (!term) return { status: "no_eligible_terms" };
 
