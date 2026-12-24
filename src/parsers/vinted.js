@@ -88,12 +88,13 @@ function splitGridItems(html) {
 }
 
 function parseGridItem(card) {
-  const linkMatch = card.match(/<a[^>]+href="([^"]*\/items\/[^"]+)"[^>]*title="([^"]*)"[^>]*>/i);
+  // Current cards use an unlabelled overlay link and put the product
+  // metadata in the image alt. Older cards put it on the anchor itself.
+  const link = card.match(/<a\b[^>]*\shref="(?:https:\/\/(?:www\.)?vinted\.ro)?\/items\/[^"]+"[^>]*>/i)?.[0] || "";
+  const url = toAbsoluteUrl(link.match(/\shref="([^"]+)"/i)?.[1]);
   const imageUrl = extractImageCandidate(card);
-  const imageAltMatch = card.match(/<img[^>]+alt="([^"]*)"[^>]*>/i);
-  const rawLabel = cleanText(linkMatch?.[2] || imageAltMatch?.[1] || "");
-  const url = toAbsoluteUrl(linkMatch?.[1] || "");
-
+  const labels = [link.match(/\stitle="([^"]+)"/i)?.[1], card.match(/<img[^>]+alt="([^"]+)"/i)?.[1]];
+  const rawLabel = cleanText(labels.find(label => label && parsePriceFromLabel(label)));
   if (!rawLabel || !url) {
     return null;
   }

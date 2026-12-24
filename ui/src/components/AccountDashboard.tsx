@@ -118,6 +118,24 @@ function PlanBadge({ status }: { status: AccountPlanStatus }) {
   );
 }
 
+async function readAccountSection(path: "/api/alerts" | "/api/billing/credits" | "/api/conversations", owner: string) {
+  const session = (await getSupabaseBrowserClient()?.auth.getSession())?.data.session;
+  if (!session?.access_token || session.user.id !== owner) throw new Error("Sesiunea a expirat. Reconectează-te.");
+  const load = () => fetch(path, {
+    headers: { authorization: `Bearer ${session.access_token}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(10000),
+  });
+  let response = await load().catch(() => null);
+  if (!response || [502, 503, 504].includes(response.status)) {
+    await new Promise(resolve => setTimeout(resolve, 400));
+    response = await load();
+  }
+  const payload = await response.json();
+  if (!response.ok || payload.error) throw new Error(payload.error || "Serviciu indisponibil.");
+  return payload;
+}
+
 export function AccountDashboard({ account, next }: { account: AccountSessionState; next: string }) {
   const router = useRouter();
   const params = useSearchParams();
@@ -159,17 +177,10 @@ export function AccountDashboard({ account, next }: { account: AccountSessionSta
     let active = true;
     async function loadAlerts() {
       setAlertAccess("loading");
-      const supabase = getSupabaseBrowserClient();
-      const session = supabase ? (await supabase.auth.getSession()).data.session : null;
-      if (!session?.access_token) {
-        if (active) setAlertAccess("error");
-        return;
-      }
       try {
-        const response = await fetch("/api/alerts", { headers: { authorization: `Bearer ${session.access_token}` } });
-        const payload = await response.json().catch(() => ({}));
+        const payload = await readAccountSection("/api/alerts", account.userId);
         if (!active) return;
-        if (!response.ok) throw new Error(payload.error || "Alertele nu au putut fi încărcate.");
+        if (!Array.isArray(payload.alerts)) throw new Error("Alerte indisponibile.");
         const mapped = (Array.isArray(payload.alerts) ? payload.alerts : []).map((alert: Record<string, unknown>) => ({
           id: String(alert.id || ""), query: String(alert.query || ""), email: String(alert.email || account.email || ""),
           enabled: alert.status === "active", createdAt: String(alert.created_at || new Date().toISOString()), syncStatus: "synced" as const,
@@ -192,12 +203,10 @@ export function AccountDashboard({ account, next }: { account: AccountSessionSta
   useEffect(() => {
     let active = true;
     async function loadPlan() {
-      const session = (await getSupabaseBrowserClient()?.auth.getSession())?.data.session;
-      if (!session) return;
       try {
-        const response = await fetch("/api/billing/credits", { headers: { authorization: `Bearer ${session.access_token}` } });
-        const payload = await response.json();
-        if (active) setPlanStatus(response.ok ? (payload.premium ? "premium" : "required") : "error");
+        const payload = await readAccountSection("/api/billing/credits", account.userId);
+        if (!active) return;
+        setPlanStatus(payload.premium ? "premium" : "required");
       } catch { if (active) setPlanStatus("error"); }
     }
     void loadPlan();
@@ -208,20 +217,10 @@ export function AccountDashboard({ account, next }: { account: AccountSessionSta
     let active = true;
     async function loadConversations() {
       setConversationStatus("loading");
-      const supabase = getSupabaseBrowserClient();
-      const session = supabase ? (await supabase.auth.getSession()).data.session : null;
-      if (!session?.access_token) {
-        if (active) {
-          setConversationStatus("error");
-          setConversationError("Sesiunea a expirat. Reconectează-te pentru conversațiile private.");
-        }
-        return;
-      }
       try {
-        const response = await fetch("/api/conversations", { headers: { authorization: `Bearer ${session.access_token}` } });
-        const payload = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(payload.error || "Conversațiile nu au putut fi încărcate.");
+        const payload = await readAccountSection("/api/conversations", account.userId);
         if (!active) return;
+        if (!Array.isArray(payload.conversations)) throw new Error("Conversații indisponibile.");
         const nextConversations = Array.isArray(payload.conversations) ? payload.conversations : [];
         setConversations(nextConversations);
         setSelectedConversationId(nextConversations[0]?.id || "");
@@ -235,7 +234,7 @@ export function AccountDashboard({ account, next }: { account: AccountSessionSta
     }
     loadConversations();
     return () => { active = false; };
-  }, []);
+  }, [account.userId]);
 
   const navItems = useMemo(() => [
     { id: "overview" as const, label: "Prezentare", icon: LayoutDashboard, count: null },

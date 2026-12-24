@@ -45,10 +45,15 @@ export function useAccountSession(): AccountSessionState {
     }
 
     let mounted = true;
+    // A newer auth event must win over the initial asynchronous read.
+    let receivedEvent = false;
     supabase.auth.getSession().then(({ data }) => {
-      if (mounted) setAccount(accountFromSession(data.session));
+      if (mounted && !receivedEvent) setAccount(accountFromSession(data.session));
+    }).catch(() => {
+      if (mounted && !receivedEvent) setAccount(SIGNED_OUT);
     });
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      receivedEvent = true;
       if (mounted) setAccount(accountFromSession(session));
     });
 

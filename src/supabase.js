@@ -125,13 +125,27 @@ async function parseResponse(response) {
   }
 }
 
-async function requestSupabase(path, init = {}, env = process.env) {
+// Retry only idempotent reads. A database write may already have committed.
+async function fetchDatabaseRead(url, init) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(url, { ...init, signal: AbortSignal.timeout(4000) });
+      if (attempt || ![502, 503, 504].includes(response.status)) return response;
+      await response.body?.cancel();
+    } catch (error) {
+      if (attempt) throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 200));
+  }
+}
+
+async function requestSupabase(path, init = {}, env = process.env, send = fetch) {
   const config = getSupabaseConfig(env);
   if (!config) {
     throw new Error("Supabase is not configured.");
   }
 
-  const response = await fetch(`${config.url}/rest/v1/${path}`, {
+  const response = await send(`${config.url}/rest/v1/${path}`, {
     ...init,
     headers: {
       ...getRequestHeaders(config.apiKey),
@@ -829,9 +843,10 @@ export async function readSearchEventsFromSupabase({ limit = MAX_HISTORY_ENTRIES
     headers: {
       Range: `0-${upperBound}`
     }
-  }, env);
+  }, env, fetchDatabaseRead);
 
-  return Array.isArray(rows) ? rows.map(mapRowToEntry) : [];
+  if (!Array.isArray(rows)) throw new Error("Invalid search history");
+  return rows.map(mapRowToEntry);
 }
 
 function mapCountRow(row, key) {
@@ -1008,6 +1023,21 @@ export async function recordDiscoveryProbeFeedback({ query: queryValue, userId, 
     body: JSON.stringify({ query_value: queryValue, user_value: userId, feedback_value: feedback })
   }, env);
   return true;
+}
+
+export async function readHomepageSearches(env = process.env) {
+  const config = getSupabaseConfig(env);
+  const rows = await requestSupabase(`${config.table}?select=query,best_offer&order=searched_at.desc&limit=100`, { method: "GET" }, env, fetchDatabaseRead);
+  if (!Array.isArray(rows)) throw new Error("Invalid search history");
+  const { recentSearches } = buildHistoryPayloadFromEntries(rows.map(mapRowToEntry));
+  const distinct = new Map();
+  for (const entry of recentSearches) {
+    const query = entry.query.trim().replace(/\s+/g, " ");
+    const key = query.toLocaleLowerCase("ro");
+    if (!distinct.has(key)) distinct.set(key, { query });
+    if (distinct.size === 5) break;
+  }
+  return { recentSearches: [...distinct.values()] };
 }
 
 export async function readSupabaseHistoryPayload(env = process.env) {

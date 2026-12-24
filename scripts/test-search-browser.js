@@ -30,7 +30,7 @@ try {
           condition: price === 1300 ? "used" : "", url: "https://example.test/offer/" + price
         }));
         const results = [{ site: "olx.ro", ok: searches !== 2 || width === 360, items: searches === 2 ? [] : items }];
-        if (searches < 3) results.push({ site: "publi24.ro", ok: false, error: "timeout" });
+        if (searches < 3) results.push({ site: "price.ro", ok: false, error: "timeout" });
         return route.fulfill({ json: { results, summary: { searchedAt: new Date().toISOString() } } });
       }
       if (url.pathname.startsWith("/api/")) return route.fulfill({ json: {} });
@@ -47,6 +47,8 @@ try {
       await page.getByText(/Rezultate parțiale · 1\/2/).waitFor();
       await page.getByText("Stare: folosit", { exact: true }).first().waitFor();
       await page.getByText("Stare nespecificată", { exact: true }).first().waitFor();
+      const manual = page.getByRole("link", { name: /Caută direct pe PRICE.RO/i });
+      assert.equal(new URL(await manual.getAttribute("href")).searchParams.get("text"), "iphone 13");
       await page.reload();
       await page.getByText(/Rezultate redeschise/).waitFor();
       assert.equal(searches, 1, "Reload should restore the saved search");

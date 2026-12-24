@@ -15,7 +15,7 @@ export function RecentSearches() {
     let active = true;
     async function loadSearches() {
       try {
-        const response = await fetch("/api/history", { cache: "no-store", signal: controller.signal });
+        const response = await fetch("/api/history?view=recent", { cache: "no-store", signal: controller.signal });
         const payload = await response.json();
         if (!response.ok || payload.error || !Array.isArray(payload.recentSearches)) throw new Error("History unavailable");
         const seen = new Set<string>();

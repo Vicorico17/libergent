@@ -4,7 +4,7 @@ export { ScrapeCoordinator } from "./scrape-coordinator.js";
 import { configureScrapeCoordinator } from "./scrape-transport.js";
 import { creditsEnabled, creditOffers, CREDIT_OFFERS, createCreditCheckout, fulfillCreditPack, fulfillWeeklyCredits } from "./credit-billing.js";
 import { runCreditSearch, PREMIUM_SEARCH_COST } from "./search-credits.js";
-import { searchCreditWallet } from "./supabase.js";
+import { readHomepageSearches, searchCreditWallet } from "./supabase.js";
 import { checkFreeSearchLimits } from "./free-search-limits.js";
 import { isSellerStopRequest } from "./contact-stop.js";
 import { stopWhatsAppContact, isWhatsAppContactStopped } from "./supabase.js";
@@ -1548,20 +1548,12 @@ async function handleApi(request, env, context) {
   }
 
   if (apiPath === "/api/history") {
-    if (!isSupabaseConfigured(env)) {
-      return json({
-        ...buildEmptyHistoryPayload(),
-        error: "Supabase is not configured for this Worker. Add SUPABASE_URL and SUPABASE_SECRET_KEY as Cloudflare Worker secrets."
-      }, 200);
-    }
-
     try {
-      return json(await readSupabaseHistoryPayload(env), 200);
-    } catch (error) {
-      return json({
-        ...buildEmptyHistoryPayload(),
-        error: error instanceof Error ? error.message : String(error)
-      }, 200);
+      if (!isSupabaseConfigured(env)) throw new Error("History unavailable");
+      const read = url.searchParams.get("view") === "recent" ? readHomepageSearches : readSupabaseHistoryPayload;
+      return json(await read(env));
+    } catch {
+      return json({ ...buildEmptyHistoryPayload(), error: "Istoricul nu este disponibil momentan." }, 503);
     }
   }
 

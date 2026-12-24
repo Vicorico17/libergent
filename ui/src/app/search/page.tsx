@@ -630,6 +630,16 @@ function MetaChip({ children, icon, tone = "light" }: { children: ReactNode; ico
   )
 }
 
+function manualSearchUrl(site: string, query: string) {
+  const term = encodeURIComponent(query.trim())
+  switch (site.toLowerCase()) {
+    case "okazii.ro": return `https://www.okazii.ro/cautare/${term.replace(/%20/g, "+")}.html`
+    case "price.ro": return `https://www.price.ro/index.php?action=q&text=${term}`
+    case "vinted.ro": return `https://www.vinted.ro/catalog?search_text=${term}&order=newest_first`
+    default: return null
+  }
+}
+
 function conditionLabel(condition: string) {
   if (condition === "necunoscut") return "Stare nespecificată"
   if (condition === "ca nou") return "Folosit · ca nou"
@@ -3247,6 +3257,12 @@ function SearchResultsContent() {
         {partial && <div role="status" className="basis-full border-l-4 border-amber-600 bg-amber-50 p-3 text-sm leading-relaxed">
           <strong>Rezultate parțiale · {marketplaceValue} surse au răspuns.</strong>
           <p>Nu am putut verifica toate ofertele de pe {missingSources.join(", ")}. Poți păstra filtrele și verifica din nou mai târziu.</p>
+          {missingSources.map(site => {
+            const href = manualSearchUrl(site, query)
+            return href && <a key={site} href={href} target="_blank" rel="noopener noreferrer" className="mr-4 inline-flex min-h-11 items-center gap-1 font-bold underline">
+              Caută direct pe {site} <ExternalLink size={14} aria-hidden="true" />
+            </a>
+          })}
         </div>}
         {snapshotNotice && <p role="status" className="basis-full">{snapshotNotice}</p>}
         {snapshotStorageWarning && <p role="alert" className="basis-full">{snapshotStorageWarning}</p>}

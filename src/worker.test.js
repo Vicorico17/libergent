@@ -997,3 +997,32 @@ test("free JEV selects once per snapshot and configuration changes bypass cached
   assert.equal(calls, 4);
   assert.equal(logs.filter(log => log.event === "jev_usage").length, calls);
 });
+
+test("homepage history retries a transient database failure and returns only five distinct public queries", async t => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    assert.equal(init.method, "GET");
+    assert.equal(new URL(url).searchParams.get("limit"), "100");
+    if (++calls === 1) return new Response(null, { status: 503 });
+    return Response.json(["Laptop", "laptop", "", "iPhone", "ceas", "mouse", "monitor", "tablet"].map(query => ({
+      query, best_offer: { title: "Test", price: 99 }
+    })));
+  });
+  const result = await worker.fetch(new Request("https://libergent.test/api/history?view=recent"), {
+    SUPABASE_URL: "https://history.example.test", SUPABASE_SECRET_KEY: "fixture"
+  });
+  assert.equal(result.status, 200);
+  assert.equal(calls, 2);
+  assert.deepEqual(await result.json(), {recentSearches: ["Laptop", "iPhone", "ceas", "mouse", "monitor"].map(query => ({ query }))});
+});
+
+test("history reports failure instead of a successful empty database response", async t => {
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async () => { calls++; return new Response("private details", { status: 403 }); });
+  const result = await worker.fetch(new Request("https://libergent.test/api/history"), {
+    SUPABASE_URL: "https://history.example.test", SUPABASE_SECRET_KEY: "fixture"
+  });
+  assert.equal(result.status, 503);
+  assert.equal(calls, 1);
+  assert.doesNotMatch(await result.text(), /private details/);
+});
