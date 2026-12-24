@@ -44,14 +44,15 @@ export function Hero() {
     <section id="cautare" className="bg-[#F3F0E7] text-[#101010]">
       <div className="mx-auto grid max-w-[1440px] items-center gap-8 px-4 pt-24 pb-12 sm:px-8 md:pt-36 lg:grid-cols-[1.15fr_1fr] lg:gap-12 lg:px-12 lg:pt-40 lg:pb-20">
         <div className="min-w-0">
-          <p className="flex items-center gap-3 font-mono text-[11px] font-bold tracking-widest uppercase">
-            <span className="h-0.5 w-8 bg-[#C51D55]" />Oferte din România
-          </p>
-          <h1 className="mt-4 text-[clamp(2.35rem,5vw,4.75rem)] leading-[1.03] font-bold tracking-[-0.05em] text-balance">
-            Cât merită să dai pe modelul dorit<span className="text-[#C51D55]">?</span>
+          <h1 className="text-[clamp(2.35rem,5vw,4.75rem)] leading-[1.03] font-bold tracking-[-0.05em] text-balance">
+            Găsește cel mai bun deal<br />din România<span className="text-[#C51D55]">.</span>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-relaxed text-black/75 lg:text-lg">
-            Compară anunțuri second-hand cu prețuri din magazine. Scrie marca, modelul și varianta sau caută orice alt produs.
+            LiberGent te ajută să cumperi și să vinzi în România. Caută produse noi,
+            second-hand și recondiționate pe marketplace-uri și în magazine, compară ofertele
+            și îți explică avantajele, prețurile și riscurile. LiberGent pregătește discuția
+            cu vânzătorul și te ajută să finalizezi negocierea. Iar când vinzi, creezi anunțul o singură
+            dată și îl refolosești pe mai multe platforme.
           </p>
 
           <form
@@ -67,7 +68,7 @@ export function Hero() {
               <input
                 type="search" aria-label="Ce produs cauți?" required pattern=".*\S.*"
                 value={query} onChange={event => setQuery(event.target.value)}
-                placeholder="Ex. iPhone 16 Pro 256 GB"
+                placeholder="Caută iPhone, laptop, mobilă..."
                 className="min-w-0 flex-1 py-3 text-base outline-none"
                 autoComplete="off"
               />

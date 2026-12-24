@@ -9,7 +9,7 @@ import { BillingReturnNotice } from "@/components/BillingAction";
 import { Fragment, Suspense, useState, useEffect, useMemo, useRef, type ReactNode } from "react"
 import { useSearchParams, useRouter } from "next/navigation"
 import Link from "next/link"
-import { BadgeCheck, Bookmark, Calculator, CalendarDays, Check, ClipboardCheck, Crown, ExternalLink, Lock, MapPin, MessageSquare, RotateCcw, ShieldCheck, Tag, ThumbsDown, ThumbsUp } from "lucide-react"
+import { BadgeCheck, Bookmark, Calculator, CalendarDays, Check, ChevronDown as ChevronDownIcon, ClipboardCheck, Crown, ExternalLink, Lock, MapPin, MessageSquare, RotateCcw, ShieldCheck, Tag, ThumbsDown, ThumbsUp } from "lucide-react"
 import { AdultSearchGate } from "@/components/AdultSearchGate"
 import { AdultProductSearch } from "@/components/AdultProductSearch"
 import { LogoIcon } from "@/components/LogoIcon"
@@ -27,7 +27,6 @@ import {
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser"
 import { personalFeedbackExclusions, type SavedFeedback } from "@/lib/personal-feedback"
 import { SNAPSHOT_MAX_AGE_MS, searchSnapshotKey, readSearchSnapshot, writeSearchSnapshot, describeSnapshotChange } from "@/lib/search-snapshot.mjs"
-import { useAccountSession } from "@/lib/use-account-session"
 import { rememberRecentSearch } from "@/lib/recent-searches"
 import { getMessageAttempt, finishMessageAttempt, verifySendReceipt } from "@/lib/message-attempt"
 import { BuyingComparison } from "./BuyingComparison"
@@ -67,7 +66,7 @@ const SOURCE_TYPE_OPTIONS = [
   { value: "price_aggregator", label: "agregatoare" },
   { value: "retailer", label: "retaileri" },
 ]
-const COND_OPTIONS = ["nou", "folosit", "recondiționat", "resigilat", "ca nou", "bun", "acceptabil"]
+const COND_OPTIONS = ["nou", "folosit", "recondiționat", "resigilat", "ca nou", "necunoscut"]
 
 type MarketplaceStatus = {
   successful: number
@@ -88,6 +87,18 @@ type VehiclePriceHistory = {
 }
 type QueryUnderstanding = NonNullable<NonNullable<SearchPayload["summary"]>["queryUnderstanding"]>
 
+const FREE_SOURCES = ["OLX", "VINTED", "OKAZII", "PUBLI24", "ANUNTUL", "LAJUMATE", "PRICE.RO", "SHOPMANIA"]
+const PREMIUM_SOURCES = ["EMAG", "EVOMAG", "CEL.RO", "COMPARI", "PC GARAGE", "FLANCO", "ALTEX", "SIZEER", "EPANTOFI", "FASHION DAYS", "ZALANDO", "ABOUT YOU", "ANSWEAR", "MODIVO"]
+const PREMIUM_WAITING_INSIGHTS = [
+  "Comparăm ofertele de pe marketplace-uri cu prețurile din magazine.",
+  "Pentru căutările de fashion, verificăm și retaileri de sneakers, încălțăminte și îmbrăcăminte.",
+  "Pentru casă, DIY și sport, alegem retaileri potriviți categoriei căutate.",
+  "Pentru foto, muzică și cărți, comparăm ofertele noi cu anunțurile relevante din marketplace-uri.",
+  "Eliminăm duplicatele, accesoriile și rezultatele care nu corespund căutării.",
+  "Luăm în calcul prețul, starea, livrarea, locația și datele despre seller.",
+  "Pregătim o recomandare clară, nu doar o listă lungă de anunțuri.",
+]
+const MAIN_BLOCKS   = 15
 const SEARCH_RESULT_LIMIT = 180
 const SEARCH_PAGE_LIMIT = 2
 const INITIAL_VISIBLE_RESULTS = 48
@@ -140,6 +151,15 @@ function isLikelyVehicleSearch(query: string) {
   const excludedTerms = ["anvelope", "cauciucuri", "jante", "piese", "parbriz", "ulei"]
 
   return !excludedTerms.some((term) => tokens.has(term)) && vehicleTerms.some((term) => tokens.has(term))
+}
+
+function isLikelyRefurbishedTechSearch(query: string) {
+  const tokens = new Set(normalizeKeywordText(query).split(/[^a-z0-9]+/).filter(Boolean))
+  const terms = [
+    "telefon", "smartphone", "iphone", "samsung", "galaxy", "pixel", "xiaomi", "huawei",
+    "tablet", "ipad", "laptop", "macbook", "smartwatch", "ceas",
+  ]
+  return terms.some((term) => tokens.has(term))
 }
 
 function formatSearchTime() {
@@ -610,11 +630,18 @@ function MetaChip({ children, icon, tone = "light" }: { children: ReactNode; ico
   )
 }
 
+function conditionLabel(condition: string) {
+  if (condition === "necunoscut") return "Stare nespecificată"
+  if (condition === "ca nou") return "Folosit · ca nou"
+  if (condition === "recondiționat") return "Folosit · recondiționat"
+  return `Stare: ${condition}`
+}
+
 function ListingMetaChips({ item }: { item: SearchResultItem }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       <MetaChip icon={<MapPin size={10} strokeWidth={2.2} />}>{item.city}</MetaChip>
-      <MetaChip tone="dark" icon={<Tag size={10} strokeWidth={2.2} />}>{item.condition}</MetaChip>
+      <MetaChip tone="dark" icon={<Tag size={10} strokeWidth={2.2} />}>{conditionLabel(item.condition)}</MetaChip>
       <MetaChip tone="muted">{item.sourceKindLabel}</MetaChip>
       <MetaChip tone="muted" icon={<CalendarDays size={10} strokeWidth={2.2} />}>{item.postedDateLabel}</MetaChip>
       {item.sellerType && <MetaChip tone="muted">seller: {formatSignalLabel(item.sellerType)}</MetaChip>}
@@ -785,26 +812,236 @@ function DealQualitySummary({ item, compact = false }: { item: SearchResultItem;
   )
 }
 
+function LoaderExpandablePanel({ title, meta, accent = false, children }: { title: string; meta: string; accent?: boolean; children: ReactNode }) {
+  return (
+    <details
+      className="group"
+      data-testid={`loader-panel-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
+      style={{ border: `1px solid ${INK}`, background: "white" }}
+    >
+      <summary
+        className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-3 py-2.5 text-[9px] font-bold uppercase focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        style={{ background: accent ? PINK : MODAL_BG }}
+      >
+        <span>{title}</span>
+        <span className="flex items-center gap-2 text-right" style={{ color: `${INK}88` }}>
+          {meta}
+          <ChevronDownIcon size={13} className="flex-none transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+        </span>
+      </summary>
+      <div className="p-3 text-[9px] uppercase leading-relaxed" style={{ borderTop: `1px solid ${INK}`, background: "white" }}>
+        {children}
+      </div>
+    </details>
+  )
+}
+
+// — Loading Overlay —
 function LoadingOverlay({ query, tier }: { query: string; tier: SearchTier }) {
-  const [seconds, setSeconds] = useState(0)
+  const [tick, setTick] = useState(0)
+
   useEffect(() => {
-    const start = performance.now()
-    const timer = setInterval(() => setSeconds(Math.floor((performance.now() - start) / 1000)), 1000)
-    return () => clearInterval(timer)
+    const id = setInterval(() => setTick(t => t + 1), 400)
+    return () => clearInterval(id)
   }, [])
 
+  const progress = Math.min(96, 8 + 90 * (1 - Math.exp(-tick / 14)))
+  const filledMain = Math.floor((progress / 100) * MAIN_BLOCKS)
+  const step1 = progress > 30
+  const step2 = progress > 60
+  const step3 = progress > 90
+  const elapsedSeconds = Math.floor((tick * 400) / 1000)
+  const phases = tier === "premium"
+    ? [
+        { title: "Pornim căutarea extinsă", detail: `Deschidem sursele potrivite pentru „${query}”.` },
+        { title: "Colectăm ofertele", detail: "Verificăm anunțurile și magazinele care pot avea produsul potrivit." },
+        { title: "Curățăm rezultatele", detail: "Separăm produsele relevante de duplicate, accesorii și rezultate nepotrivite." },
+        { title: "Pregătim alegerea", detail: "Comparăm prețurile și construim recomandarea finală pentru tine." },
+      ]
+    : [
+        { title: "Pornim căutarea", detail: `Deschidem sursele potrivite pentru „${query}”.` },
+        { title: "Colectăm ofertele", detail: "Verificăm anunțurile disponibile." },
+        { title: "Curățăm rezultatele", detail: "Eliminăm duplicatele și rezultatele nepotrivite." },
+        { title: "Pregătim rezultatele", detail: "Ordonăm ofertele pentru comparație." },
+      ]
+  const phaseIndex = progress < 32 ? 0 : progress < 64 ? 1 : progress < 88 ? 2 : 3
+  const activePhase = phases[phaseIndex]
+  const activeFilterCount = [18, 48, 72].filter((threshold) => progress > threshold).length
+  const premiumInsightIndex = Math.floor(tick / 6) % PREMIUM_WAITING_INSIGHTS.length
+  const activeSources = [
+    ...FREE_SOURCES,
+    ...(isLikelyVehicleSearch(query) ? ["AUTOVIT", "BESTAUTO"] : []),
+    ...(isLikelyRefurbishedTechSearch(query) ? ["FLIP", "KLAP"] : []),
+  ]
+
   return (
-    <div className="fixed inset-0 z-[100] grid place-items-center overflow-auto bg-black/55 p-4">
-      <section className="w-full max-w-lg border-2 border-black p-5 shadow-[5px_5px_0_black]" style={{ background: MODAL_BG }}>
-        <div className="flex items-center justify-between gap-3 text-xs font-bold uppercase">
-          <span role="status">{tier === "premium" ? "Căutare Premium" : "Căutare gratuită"} în curs</span>
-          <span className="tabular-nums">{seconds} s</span>
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      style={{
+        background: "rgba(0,0,0,0.35)",
+      }}
+    >
+      <div
+        style={{
+          background: MODAL_BG,
+          border: `1px solid ${INK}`,
+          boxShadow: `4px 4px 0 0 ${INK}`,
+          fontFamily: MONO,
+          width: "100%",
+          maxWidth: tier === "premium" ? 680 : 560,
+          maxHeight: "calc(100vh - 32px)",
+          overflowY: "auto",
+        }}
+      >
+        {/* Header */}
+        <div
+          className="flex justify-between items-center p-3 text-[13px] font-bold uppercase"
+          style={{ borderBottom: `1px solid ${INK}`, background: MODAL_BG }}
+        >
+          <span role="status">Căutare marketplace · {query}</span>
+          <span className="tracking-widest text-[18px] leading-none">...</span>
         </div>
-        <h2 className="my-4 break-words text-xl font-bold">{query}</h2>
-        <progress aria-label="Căutare în curs" className="w-full accent-[#FF3366]" />
-        <p className="mt-3 text-sm">{seconds >= 10 ? "Unele surse răspund mai greu. Nu trebuie să retrimiți căutarea." : "Așteptăm ofertele. Vei vedea ce surse au răspuns în raportul căutării."}</p>
-        {tier === "premium" && <PremiumSearchAnimation finished={false} />}
-      </section>
+
+        {/* Body */}
+        <div className="flex flex-col gap-5 p-4 sm:gap-6 sm:p-5" style={{ background: MODAL_BG }}>
+
+          {/* Main status */}
+          <p className="text-[13px] font-bold uppercase">
+            {tier === "premium" ? "Construim comparația Premium..." : "Căutăm în marketplace-uri active..."}
+          </p>
+
+          {/* Current phase */}
+          {tier === "premium" && <PremiumSearchAnimation finished={false} />}
+
+          <div
+            className="p-4"
+            style={{ border: `1px solid ${INK}`, background: INK, color: "white" }}
+            aria-live="polite"
+          >
+            <div className="mb-3 flex items-center justify-between gap-3 text-[9px] font-bold uppercase tracking-widest">
+              <span style={{ color: PINK }}>Etapă estimată {phaseIndex + 1} / {phases.length}</span>
+              <span style={{ color: "#FFFFFF99" }}>{elapsedSeconds}s</span>
+            </div>
+            <div className="text-[14px] font-bold uppercase">{activePhase.title}</div>
+            <p className="mt-2 text-[10px] leading-relaxed" style={{ color: "#FFFFFFB8" }}>{activePhase.detail}</p>
+          </div>
+
+          {/* Main progress bar */}
+          <div>
+            <div className="mb-3 flex items-center justify-between gap-3 text-[10px] font-bold uppercase">
+              <span>Progres estimat</span>
+              <span style={{ color: PINK }}>{progress >= 96 ? "Încă așteptăm" : `${Math.floor(progress)}%`}</span>
+            </div>
+            <div className="flex gap-[3px]">
+              {Array.from({ length: MAIN_BLOCKS }).map((_, i) => (
+                <div
+                  key={i}
+                  className={`h-3 flex-1 ${progress >= 96 &&  i >= filledMain - 1 ? "animate-pulse" : ""}`}
+                  style={{
+                    background: i < filledMain ? PINK : "#E4E2DA",
+                    transition: "background 0.2s",
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Compact interactive search details */}
+          <div>
+            <div className="mb-2 flex items-center justify-between gap-3 text-[9px] font-bold uppercase">
+              <span>Explorează căutarea</span>
+              <span style={{ color: `${INK}77` }}>deschide panourile</span>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <LoaderExpandablePanel title="Ce filtrăm" meta={`${activeFilterCount}/3 active`} accent={phaseIndex === 2}>
+                <div className="flex flex-col gap-2">
+                  {[
+                    { label: "Potrivirea exactă cu produsul", active: progress > 18 },
+                    { label: "Duplicate, accesorii și rezultate greșite", active: progress > 48 },
+                    { label: "Prețuri suspecte și informații lipsă", active: progress > 72 },
+                  ].map((item) => (
+                    <div key={item.label} className="flex items-center gap-2">
+                      <span style={{ color: item.active ? GREEN : `${INK}44` }}>{item.active ? "●" : "○"}</span>
+                      <span style={{ color: item.active ? INK : `${INK}66` }}>{item.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </LoaderExpandablePanel>
+
+              <LoaderExpandablePanel title="Cum alegem" meta={tier === "premium" ? "scor extins" : "scor relevanță"} accent={phaseIndex === 3}>
+                <ol className="flex flex-col gap-2">
+                  <li><strong>01.</strong> Produsul trebuie să corespundă intenției tale.</li>
+                  <li><strong>02.</strong> Comparăm prețul cu ofertele similare și produsul nou.</li>
+                  <li><strong>03.</strong> Punem mai sus ofertele verificabile, complete și apropiate.</li>
+                </ol>
+              </LoaderExpandablePanel>
+
+              <div className="sm:col-span-2">
+                <LoaderExpandablePanel title="Detalii sesiune" meta={`etapa ${phaseIndex + 1}/${phases.length}`}>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                    <span style={{ color: `${INK}66` }}>Căutare</span><strong className="truncate text-right">{query}</strong>
+                    <span style={{ color: `${INK}66` }}>Mod</span><strong className="text-right">{tier === "premium" ? "Premium" : "Free"}</strong>
+                    <span style={{ color: `${INK}66` }}>Surse posibile</span><strong className="text-right">{activeSources.length + (tier === "premium" ? PREMIUM_SOURCES.length : 0)}</strong>
+                    <span style={{ color: `${INK}66` }}>Timp activ</span><strong className="text-right">{elapsedSeconds}s</strong>
+                  </div>
+                </LoaderExpandablePanel>
+              </div>
+            </div>
+          </div>
+
+          {/* Expandable source progress */}
+          <details className="group" style={{ border: `1px solid ${INK}`, background: "white" }}>
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 text-[10px] font-bold uppercase focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" style={{ background: tier === "premium" ? PINK : MODAL_BG }}>
+              <span>{tier === "premium" ? "Unde caută Premium" : "Surse posibile"}</span>
+              <span className="flex items-center gap-2 text-right" style={{ color: `${INK}99` }}>
+                {activeSources.length + (tier === "premium" ? PREMIUM_SOURCES.length : 0)} surse · apasă pentru detalii
+                <ChevronDownIcon size={14} className="flex-none transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+              </span>
+            </summary>
+            <div className="flex flex-col gap-4 p-3 sm:p-4" style={{ borderTop: `1px solid ${INK}` }}>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                {[...activeSources, ...(tier === "premium" ? PREMIUM_SOURCES : [])].map(name => (
+                  <span key={name} className="border border-black/20 p-2 text-[10px] font-bold">{name}</span>
+                ))}
+              </div>
+              <p className="text-xs">Sursele depind de produs. Raportul căutării arată care au răspuns.</p>
+              {tier === "premium" && <p className="text-xs">{PREMIUM_WAITING_INSIGHTS[premiumInsightIndex]}</p>}
+            </div>
+          </details>
+
+          {/* Checklist */}
+          <div
+            className="flex justify-between items-center text-[10px] uppercase pt-4"
+            style={{ borderTop: `1px dashed ${INK}55` }}
+          >
+            {[
+              { label: "verific surse",    active: step1 },
+              { label: "elimin duplicate", active: step2 },
+              { label: "analizez prețuri", active: step3 },
+            ].map(({ label, active }) => (
+              <div
+                key={label}
+                className="flex items-center gap-1.5 transition-all duration-300"
+                style={{ color: active ? INK : `${INK}44`, fontWeight: active ? "bold" : "normal" }}
+              >
+                <span style={{ color: active ? GREEN : `${INK}44`, fontSize: 13 }}>
+                  {active ? "☑" : "○"}
+                </span>
+                {label}
+              </div>
+            ))}
+          </div>
+
+        </div>
+
+        {/* Footer */}
+        <div
+          className="p-3 text-[11px] uppercase"
+          style={{ borderTop: `1px solid ${INK}`, background: MODAL_BG }}
+        >
+          <span style={{ color: PINK }}>&gt;</span> agent activ · {elapsedSeconds}s
+        </div>
+      </div>
     </div>
   )
 }
@@ -1647,7 +1884,7 @@ function RecommendationCard({ item, query, searchTier, isLoggedIn, conversationS
               <div className="flex items-center gap-4">
                 <span className="text-[11px] uppercase font-bold w-24">Condiție:</span>
                 <span className="text-[11px] uppercase font-bold px-2 py-0.5" style={{ background: INK, color: "white" }}>
-                  {item.condition}
+                  {conditionLabel(item.condition)}
                 </span>
               </div>
               <div className="flex items-center gap-4">
@@ -2296,9 +2533,8 @@ function ConversationCenter({ enabled, onStatusesChange }: { enabled: boolean; o
 function SearchResultsContent() {
   const searchParams = useSearchParams()
   const router = useRouter()
-  const account = useAccountSession()
+  const { account, wallet, error: walletError, reload: reloadWallet } = useCreditWallet()
   const isLoggedIn = account.status === "signed_in"
-  const { wallet, error: walletError, reload: reloadWallet } = useCreditWallet()
   const accountPlan: AccountPlanStatus = account.status === "checking" ? "checking"
     : account.status !== "signed_in" ? "free"
     : wallet ? (wallet.premium || wallet.hasCredits ? "premium" : "free")
@@ -2553,15 +2789,6 @@ function SearchResultsContent() {
   }, [conditions, priceMax, priceMin, sort, sourceTypes, sources])
 
   useEffect(() => {
-    const snapshot = activeSnapshot.current
-    if (!snapshot || snapshot.key !== snapshotKey || isLoading) return
-    // Durable corrections come from the account API. Do not resurrect removed
-    // reports (or failed local saves) from a browser search snapshot.
-    snapshot.value.exclusions = []
-    try { writeSearchSnapshot(window.sessionStorage, snapshot.key, snapshot.value) } catch { /* Storage may be disabled. */ }
-  }, [feedbackExclusions, isLoading, snapshotKey])
-
-  useEffect(() => {
     if (accountPlan === "checking") return
 
     const controller = new AbortController()
@@ -2597,10 +2824,10 @@ function SearchResultsContent() {
         return
       }
 
+      try { previousSnapshot = readSearchSnapshot(window.sessionStorage, snapshotKey) as SearchSnapshot | null } catch { /* Storage unavailable. */ }
+      if (!previousSnapshot && activeSnapshot.current?.key === snapshotKey && Date.now() - activeSnapshot.current.value.savedAt < SNAPSHOT_MAX_AGE_MS) previousSnapshot = activeSnapshot.current.value
       if (metered && !forceRefresh) {
-        let saved = null
-        try { saved = readSearchSnapshot(window.sessionStorage, snapshotKey) } catch { /* Storage unavailable. */ }
-        if (!saved && searchIntent.current !== query) {
+        if (!previousSnapshot && searchIntent.current !== query) {
           setNeedsStart(true)
           setIsLoading(false)
           setShowLoader(false)
@@ -2633,8 +2860,6 @@ function SearchResultsContent() {
         if (accountPlan === "unknown") {
           throw new Error("Nu am putut verifica planul contului. Reîncarcă pagina pentru a încerca din nou.")
         }
-        try { previousSnapshot = readSearchSnapshot(window.sessionStorage, snapshotKey) as SearchSnapshot | null } catch { /* Storage may be disabled. */ }
-        if (!previousSnapshot && activeSnapshot.current?.key === snapshotKey && Date.now() - activeSnapshot.current.value.savedAt < SNAPSHOT_MAX_AGE_MS) previousSnapshot = activeSnapshot.current.value
         if (previousSnapshot && !forceRefresh) {
           restored = true
           return { payload: previousSnapshot.payload, snapshot: previousSnapshot }
@@ -2687,18 +2912,21 @@ function SearchResultsContent() {
         .then(({ payload, snapshot }) => {
           if (controller.signal.aborted) return
           const mapped = snapshot?.mapped || mapSearchResults(payload).slice(0, SEARCH_RESULT_LIMIT)
+          if (!restored && previousSnapshot?.mapped.length && !mapped.length &&
+              payload.results?.some(result => !result.ok || result.pageError)) {
+            throw new Error("Unele surse nu au răspuns și nu am putut confirma ofertele.")
+          }
           if (!restored) trackSearchEvent("search_results_ready", {
             tier: effectiveSearchTier, duration_ms: Math.round(performance.now() - startedAt),
             outcome: payload.results?.some(result => !result.ok || result.pageError) ? "partial" : mapped.length ? "results" : "empty",
             source_count: payload.results?.length || 0, result_count: mapped.length,
           })
-          const nextSnapshot: SearchSnapshot = snapshot || { id: crypto.randomUUID(), savedAt: Date.now(), payload, mapped, exclusions: previousSnapshot?.exclusions || [] }
+          const nextSnapshot: SearchSnapshot = snapshot || { id: crypto.randomUUID(), savedAt: Date.now(), payload, mapped, exclusions: [] }
           activeSnapshot.current = { key: snapshotKey, value: nextSnapshot }
-          let stored = false
-          try { stored = writeSearchSnapshot(window.sessionStorage, snapshotKey, nextSnapshot) } catch { /* Storage may be disabled. */ }
+          let stored = Boolean(snapshot)
+          try { if (!snapshot) stored = writeSearchSnapshot(window.sessionStorage, snapshotKey, nextSnapshot) } catch { /* Storage may be disabled. */ }
           if (!stored) setSnapshotStorageWarning("Browserul nu poate păstra rezultatele. Reîncărcarea paginii poate porni o căutare nouă.")
           setSnapshotNotice(restored ? "Rezultate redeschise · 0 credite folosite. Verifică ofertele noi pentru prețuri actualizate." : `${metered ? `${payload.credits?.spent ?? 1} credit folosit. ` : ""}${describeSnapshotChange(previousSnapshot, nextSnapshot)}`)
-          nextSnapshot.exclusions = []
           setFeedbackExclusions([])
           setFeedbackNotice(null)
           setResults(mapped)
@@ -3354,7 +3582,7 @@ function SearchResultsContent() {
               {newBenchmarkResults.length > 0 && (
                 <section className="mt-8">
                   <div className="mb-4 flex items-end justify-between px-1">
-                    <h2 className="text-[14px] font-bold uppercase">Produse noi · prețuri retail</h2>
+                    <h2 className="text-[14px] font-bold uppercase">Oferte din magazine</h2>
                     <span className="text-[11px] font-bold uppercase" style={{ color: INK + "66" }}>
                       agregatoare + retaileri
                     </span>

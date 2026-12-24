@@ -47,3 +47,9 @@ test("an ambiguous reference can be displayed but cannot match another listing",
   const reference = offer("used", 2000, { title: "iPhone 15" })
   assert.equal(buildBuyingComparison(reference, [retail("new", 3000)]).offers.new, null)
 })
+
+test("condition evidence takes precedence over marketplace type", () => {
+  assert.equal(buyingKind(offer("sealed", 1500, { condition: "nou" })), "new")
+  assert.equal(buyingKind(retail("unknown", 1500, { condition: "necunoscut" })), null)
+  assert.equal(buyingKind(offer("unknown", 1500, { condition: "necunoscut" })), null)
+})

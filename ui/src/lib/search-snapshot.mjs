@@ -30,8 +30,29 @@ export function writeSearchSnapshot(storage, key, snapshot) {
       }
     }
     entries.sort((a, b) => b.savedAt - a.savedAt);
+    // The mapped cards already contain the listings. Keep coverage and
+    // recommendation metadata without storing the raw inventory again.
+    const payload = { ...snapshot.payload };
+    payload.results = payload.results.map(({ items, ...coverage }) => {
+      delete coverage.bestOffer;
+      if (items) coverage.itemCount ??= items.length;
+      return coverage;
+    });
+    if (payload.summary) {
+      payload.summary = { ...payload.summary };
+      delete payload.summary.rankedOffers;
+    }
+    const body = JSON.stringify({ ...snapshot, payload });
+    for (;;) {
+      try {
+        storage.setItem(key, body);
+        break;
+      } catch (error) {
+        if (error?.name !== "QuotaExceededError" || !entries.length) return false;
+        storage.removeItem(entries.pop().key);
+      }
+    }
     for (const entry of entries.slice(MAX_SNAPSHOTS - 1)) storage.removeItem(entry.key);
-    storage.setItem(key, JSON.stringify(snapshot));
     return true;
   } catch { return false; }
 }

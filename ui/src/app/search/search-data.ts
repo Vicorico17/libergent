@@ -441,11 +441,11 @@ function mapListing(item: ApiListing, source: string, index: number, idPrefix?: 
       : null,
     sourceGroup,
     sourceKind,
-    sourceKindLabel: getSourceKindLabel(sourceKind, sourceGroup, item.condition),
+    sourceKindLabel: getSourceKindLabel(sourceGroup),
     isComparableNewBenchmark: item.isComparableNewBenchmark,
     sellerType,
     city: item.location || "România",
-    condition: normalizeCondition(item.condition),
+    condition: normalizeCondition(item.condition, item.title, source),
     daysAgo: estimateDaysAgo(item.postedAt),
     postedDateLabel: formatPostedDateLabel(item.postedAt),
     image: images[0],
@@ -493,13 +493,9 @@ function getSourceGroup(sourceType: string) {
 }
 
 
-function getSourceKindLabel(sourceKind: "used" | "new" | "mixed", sourceGroup: string, condition = "") {
-  if (sourceKind === "mixed") return "marketplace · tip neconfirmat";
-  if (/recondi|refurb|renewed/i.test(condition)) return "recondiționat";
-  if (/resigil|open.box/i.test(condition)) return "resigilat";
-  if (sourceKind === "used") return sourceGroup === "retailer" ? "produs folosit · magazin" : "ofertă marketplace";
-  if (sourceGroup === "price_aggregator") return "preț nou · agregator";
-  return "preț nou · retailer";
+function getSourceKindLabel(sourceGroup: string) {
+  if (sourceGroup === "price_aggregator") return "agregator";
+  return sourceGroup === "retailer" ? "magazin" : "ofertă marketplace";
 }
 
 function normalizeScore(value: unknown, fallback = 0) {
@@ -835,19 +831,18 @@ function getPlatformLabel(site: string) {
   return platformLabels[site] || site.toUpperCase();
 }
 
-function normalizeCondition(condition = "") {
-  const value = condition.trim().toLowerCase();
-  if (!value) return "necunoscut";
-  if (/recondi|refurb|renewed/.test(value)) return "recondiționat";
-  if (/resigil|open.box/.test(value)) return "resigilat";
-  if (value.includes("ca nou") || value.includes("like new")) return "ca nou";
-  if (/excelent/.test(value)) return "folosit";
-  if (value.includes("nou") || value.includes("new")) return "nou";
-  if (value.includes("bun") || value.includes("used") || value.includes("utilizat") || value.includes("folosit")) {
-    return "folosit";
-  }
-  if (value.includes("acceptabil")) return "acceptabil";
-  return value;
+export function normalizeCondition(condition = "", title = "", source = "") {
+  const clean = (text: string) => String(text || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[_-]/g, " ");
+  const state = clean(condition);
+  const evidence = state + " " + clean(title);
+  if (/\b(resigilat\w*|open box)\b/.test(evidence)) return "resigilat";
+  if (/\b(reconditionat\w*|refurbished(condition)?|renewed)\b/.test(evidence) || /^(flip|klap)(\.ro)?$/i.test(source)) return "recondiționat";
+  if (/\b(ca nou[at]?|like new)\b/.test(evidence)) return "ca nou";
+  if (/\b(used(condition)?|second hand|pre owned|utilizat[aei]?|folosit[aei]?)\b/.test(evidence) ||
+      /\b(bun[aei]?|excelent[aei]?|acceptabil[aei]?|good|fair)\b/.test(state)) return "folosit";
+  if (/\b(nou[ae]?|noi|new(condition)?|sigilat[ae]?|nefolosit[ae]?|neutilizat[ae]?)\b/.test(state) ||
+      /\b(sigilat[ae]?|nefolosit[ae]?|neutilizat[ae]?|brand new)\b/.test(clean(title))) return "nou";
+  return "necunoscut";
 }
 
 function estimateDaysAgo(postedAt = "") {

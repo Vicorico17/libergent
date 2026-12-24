@@ -10,7 +10,8 @@ export function buyingKind(item: Offer): BuyingKind | null {
   // Open-box stock is not refurbished and must not inherit a new-product label.
   if (/\b(resigilat\w*|open[ -]?box)\b/.test(condition)) return null
   if (/\b(reconditionat\w*|refurbished|renewed)\b/.test(condition) || /^(flip|klap)(\.ro)?$/i.test(item.source)) return "refurbished"
-  return item.sourceKind === "new" ? "new" : item.sourceKind === "used" ? "used" : null
+  if (item.condition === "nou") return "new"
+  return ["folosit", "ca nou", "acceptabil"].includes(item.condition) && item.sourceKind !== "mixed" ? "used" : null
 }
 
 function eligible(item: Offer) {

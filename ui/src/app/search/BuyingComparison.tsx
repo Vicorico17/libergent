@@ -2,9 +2,9 @@ import type { SearchResultItem } from "./search-data"
 import { buildBuyingComparison, type BuyingKind } from "./buying-comparison"
 
 const kinds: { key: BuyingKind; label: string; note: string }[] = [
-  { key: "new", label: "Nou din magazin", note: "Verifică stocul, garanția și livrarea." },
+  { key: "new", label: "Nou", note: "Verifică stocul, garanția și livrarea." },
   { key: "refurbished", label: "Recondiționat", note: "Verifică gradul de uzură, bateria și garanția." },
-  { key: "used", label: "De pe marketplace", note: "Verifică starea și probează produsul înainte de plată." },
+  { key: "used", label: "Folosit", note: "Verifică starea și probează produsul înainte de plată." },
 ]
 const money = (value: number) => `${new Intl.NumberFormat("ro-RO", { maximumFractionDigits: 0 }).format(value)} lei`
 
@@ -22,7 +22,7 @@ export function BuyingComparison({ reference, candidates, onInspect }: {
       <div className="border-b-2 border-[#171717] p-5 sm:p-6">
         <p className="mb-2 text-[10px] font-bold uppercase tracking-widest">Compară înainte să cumperi</p>
         <h2 id="buying-comparison-title" className="text-xl font-bold sm:text-2xl">De unde merită să cumperi?</h2>
-        <p className="mt-2 text-sm">Compară prețul din magazin cu ofertele recondiționate și cele de pe marketplace-uri.</p>
+        <p className="mt-2 text-sm">Compară prețurile pentru același model în funcție de stare.</p>
         <p className="mt-2 break-words text-xs text-black/65">Reper: {reference.title}</p>
       </div>
       <div className={`grid gap-px bg-black/20 ${availableKinds.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"}`}>

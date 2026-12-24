@@ -16,6 +16,7 @@ try {
     page.on("pageerror", error => errors.push(error.message));
     page.setDefaultTimeout(6000);
     let searches = 0;
+    const pending = Promise.withResolvers();
     let contacts = 0;
     await page.route("**/*", async route => {
       const url = new URL(route.request().url());
@@ -23,11 +24,12 @@ try {
       if (/whatsapp|marketplace\/contact/.test(url.pathname)) contacts++;
       if (url.pathname === "/api/search/free") {
         searches++;
+        if (searches === 1) await pending.promise;
         const items = [1800, 1300].map(price => ({
           title: "iPhone 13 " + price, price, priceRon: price, currency: "RON",
-          condition: "used", url: "https://example.test/offer/" + price
+          condition: price === 1300 ? "used" : "", url: "https://example.test/offer/" + price
         }));
-        const results = [{ site: "olx.ro", ok: searches !== 2, items: searches === 2 ? [] : items }];
+        const results = [{ site: "olx.ro", ok: searches !== 2 || width === 360, items: searches === 2 ? [] : items }];
         if (searches < 3) results.push({ site: "publi24.ro", ok: false, error: "timeout" });
         return route.fulfill({ json: { results, summary: { searchedAt: new Date().toISOString() } } });
       }
@@ -37,8 +39,17 @@ try {
       return route.fulfill({ path: file });
     });
     try {
-      await page.goto(origin + "/search/?q=iphone%2013");
+      await page.goto(origin + "/search/?q=iphone%2013", { waitUntil: "domcontentloaded" });
+      await page.getByText("Progres estimat").waitFor();
+      await page.getByText("Surse posibile", { exact: true }).last().click();
+      await page.getByText(/Raportul căutării arată/).waitFor();
+      pending.resolve();
       await page.getByText(/Rezultate parțiale · 1\/2/).waitFor();
+      await page.getByText("Stare: folosit", { exact: true }).first().waitFor();
+      await page.getByText("Stare nespecificată", { exact: true }).first().waitFor();
+      await page.reload();
+      await page.getByText(/Rezultate redeschise/).waitFor();
+      assert.equal(searches, 1, "Reload should restore the saved search");
       const sort = page.getByRole("combobox", { name: /Sortare/ });
       await sort.selectOption({ label: "preț crescător" });
       const listing = page.getByText("iPhone 13 1300", { exact: true }).first();
@@ -71,6 +82,7 @@ try {
       console.error(width, searches, errors, (await page.locator("body").innerText()).slice(0, 700));
       throw error;
     } finally {
+      pending.resolve();
       await page.close();
     }
   }

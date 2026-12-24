@@ -80,3 +80,26 @@ test("new-scan summary explains changed inventory, prices, recommendation and so
   assert.match(description, /nu sunt neapărat vândute/);
   assert.match(describeSnapshotChange(previous, previous), /Recomandarea principală s-a păstrat/);
 });
+
+test("storage pressure evicts the oldest snapshot and keeps listing coverage without duplicate inventory", () => {
+  const tab = storage();
+  const old = searchSnapshotKey({ query: "old" });
+  writeSearchSnapshot(tab, old, snapshot());
+  tab.setItem("other", "safe");
+  const save = tab.setItem;
+  tab.setItem = (name, value) => {
+    if (tab.length >= 2) throw new DOMException("Full", "QuotaExceededError");
+    save(name, value);
+  };
+  const next = snapshot();
+  next.payload.results[0].items = next.mapped;
+  next.payload.summary.rankedOffers = next.mapped;
+  assert.ok(writeSearchSnapshot(tab, key, next));
+  const saved = readSearchSnapshot(tab, key);
+  assert.deepEqual(saved.mapped, next.mapped);
+  assert.deepEqual(saved.payload.results, [{ site: "olx.ro", ok: true, itemCount: 2 }]);
+  assert.equal(saved.payload.summary.rankedOffers, undefined);
+  assert.equal(next.payload.results[0].items.length, 2);
+  assert.equal(tab.getItem("other"), "safe");
+  assert.equal(tab.getItem(old), null);
+});

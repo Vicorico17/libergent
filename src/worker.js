@@ -465,6 +465,13 @@ function buildEmptyHistoryPayload() {
   return buildHistoryPayloadFromEntries([]);
 }
 
+// Only non-critical history writes can run after the response.
+async function saveSearchHistory(context, env, entry, results = []) {
+  const writes = Promise.all([persistSearchEvent(entry, env), persistVehiclePriceHistory(results, env)]);
+  if (context?.waitUntil) context.waitUntil(writes);
+  else await writes;
+}
+
 async function persistSearchEvent(entry, env) {
   if (!isPublicSearchQuery(entry.query)) return;
   if (!isSupabaseConfigured(env)) {
@@ -1203,7 +1210,7 @@ async function handleApi(request, env, context) {
       }, viewerLocation, "free");
       const cachedPayload = adultSearch || url.searchParams.get("refresh") === "1" ? null : await readSearchCache(cacheRequest);
       if (cachedPayload) {
-        await persistSearchEvent(buildHistoryEntry({ query, condition, provider: freeProvider, siteKeys, payload: cachedPayload }), env);
+        await saveSearchHistory(context, env, buildHistoryEntry({ query, condition, provider: freeProvider, siteKeys, payload: cachedPayload }));
         return jsonResponse(JSON.stringify(cachedPayload));
       }
 
@@ -1221,8 +1228,7 @@ async function handleApi(request, env, context) {
       });
 
       payload.summary.jevDecision = await applyJevProductDecision(payload, { env, query, condition, tier: "free" });
-      if (!adultSearch) await persistSearchEvent(buildHistoryEntry({ query, condition, provider: freeProvider, siteKeys, payload }), env);
-      if (!adultSearch) await persistVehiclePriceHistory(payload.results || [], env);
+      if (!adultSearch) await saveSearchHistory(context, env, buildHistoryEntry({ query, condition, provider: freeProvider, siteKeys, payload }), payload.results || []);
       payload.searchTier = "free";
       payload.summary.cacheHit = false;
       // Reuse the wire body for a successful cache write rather than encoding
@@ -1352,8 +1358,7 @@ async function handleApi(request, env, context) {
         }));
         payload.summary.cacheHit = false;
 
-        if (!adultSearch) await persistSearchEvent(buildHistoryEntry({ query, condition, provider: "premium-kitesurf", siteKeys: eligibleSiteKeys, payload }), env);
-        if (!adultSearch) await persistVehiclePriceHistory([...freeResults, ...premiumResults], env);
+        if (!adultSearch) await saveSearchHistory(context, env, buildHistoryEntry({ query, condition, provider: "premium-kitesurf", siteKeys: eligibleSiteKeys, payload }), [...freeResults, ...premiumResults]);
         if (!adultSearch) writeSearchCache(cacheRequest, payload, context);
         return payload;
       };

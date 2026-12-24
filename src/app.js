@@ -383,7 +383,7 @@ async function settleWithConcurrency(items, concurrency, mapper) {
 async function searchAllRequestedSites({ orderedSiteKeys, query, condition, provider, limit, maxPages, signal }) {
   const settled = await settleWithConcurrency(
     orderedSiteKeys,
-    SITE_SEARCH_CONCURRENCY,
+    provider === "direct" ? 5 : SITE_SEARCH_CONCURRENCY,
     (siteKey) => searchSite({ siteKey, query, condition, provider, limit, maxPages, signal })
   );
 
