@@ -666,3 +666,20 @@ See [developer quickstart and setup](docs/developer-api.md) and the
 Self-service needs the developer SQL migration and explicit feature flags; public
 Free search and MCP enablement are unchanged. No personal session or admin key
 should be shared with an API consumer.
+
+### Marketplace health checks
+
+Run a bounded direct audit locally. The first command contacts public stores. Add
+`--site okazii.ro,price.ro` to check just those sources, or `--niche tech` for one category.
+
+```sh
+LIBERGENT_MOCK_SEARCH=0 LIBERGENT_MOCK_PROVIDER=0 node src/cli.js validate-shops --provider direct --limit 20 --out /tmp/libergent-shops.json
+node scripts/source-health-report.js /tmp/libergent-shops.json > /tmp/libergent-health.md
+```
+
+Compare the [December audit](docs/source-health-2026-12-25.md) with the
+[production probe results](https://libergent.com/api/discovery/probes). Probe
+results cover a rotating subset of the registry. A local block alone cannot
+establish production availability. Verify the same query on the deployed
+service before changing routing. [Partner access requests](docs/marketplace-access-requests.md)
+cover the two persistently blocked marketplace searches.

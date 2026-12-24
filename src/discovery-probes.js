@@ -16,7 +16,7 @@ export const DISCOVERY_PROBE_GROUPS = [
   { niche: "Îngrijire", sites: ["makeup.ro", "springfarma.com"], queries: ["crema cerave", "sampon vichy", "crema la roche posay"] },
   { niche: "Piese auto", sites: ["epiesa.ro"], queries: ["filtru ulei", "placute frana", "stergatoare bosch"] },
   { niche: "Auto", sites: ["autovit.ro", "bestauto.ro"], queries: ["dacia duster", "bmw x5", "volkswagen golf"] },
-  { niche: "Tehnologie", sites: ["altex.ro", "emag.ro", "olx.ro"], queries: ["iphone 16", "laptop lenovo", "samsung galaxy s24"] }
+  { niche: "Tehnologie", sites: ["altex.ro", "emag.ro", "olx.ro", "okazii.ro", "price.ro"], queries: ["iphone 16", "laptop lenovo", "samsung galaxy s24"] }
 ];
 export const DISCOVERY_PROBE_SITES = DISCOVERY_PROBE_GROUPS.flatMap((group) => group.sites);
 const CURATED_QUERIES = new Set(DISCOVERY_PROBE_GROUPS.flatMap((group) => group.queries));
@@ -56,6 +56,7 @@ export function probeRecoveryAttempt(run) {
 
 export function shouldTryProbeBrowser(run, recentRuns = [], now = Date.now()) {
   if (run.outcome === "results") return false;
+  if (["okazii.ro", "price.ro"].includes(run.source_site)) return false;
   const error = String(run.error || "");
   // Respect explicit rate limits; a browser is not a second immediate request.
   if (/\b(?:429|401|407|404)\b/.test(error)) return false;

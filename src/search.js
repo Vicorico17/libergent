@@ -171,6 +171,7 @@ function buildDirectFetchError(response, url) {
     ? `Direct fetch blocked by Cloudflare challenge (${response.status}) for ${url}`
     : `Direct fetch failed (${response.status}) for ${url}`);
   error.upstreamStatus = response.status;
+  if (isCloudflareChallengeResponse(response) && response.status !== 429) error.outcome = "blocked";
   return error;
 }
 

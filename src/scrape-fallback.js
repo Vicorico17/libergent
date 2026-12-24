@@ -1,5 +1,6 @@
 export function needsBrowserFallback(result) {
   if (result?.outcome === 'empty' || result?.outcome === 'rate_limited') return false;
+  if (result?.outcome === 'blocked' && ['okazii.ro', 'price.ro'].includes(result.site)) return false;
   if (!result?.ok) return true;
   const count = result.eligibleItemCount ?? result.itemCount ?? result.items?.length ?? 0;
   const raw = result.rawItemCount ?? count;

@@ -58,3 +58,14 @@ test("failed source requests are recorded as errors, not empty inventory", () =>
   assert.equal(empty.outcome, "empty");
   assert.equal(empty.error, "");
 });
+
+test("restricted marketplaces rotate through direct checks without browser retries", async () => {
+  const { discoverySourceStates, chooseScheduledProbeTerm, discoveryProbeSeeds, shouldTryProbeBrowser } = await import("./discovery-probes.js");
+  const terms = discoveryProbeSeeds().map(term => ({ ...term, status: "queued" }));
+  for (const site of ["price.ro", "okazii.ro"]) {
+    assert.ok(chooseScheduledProbeTerm(terms, site));
+    const run = { source_site: site, outcome: "error", error: "403", searched_at: new Date().toISOString() };
+    assert.equal(discoverySourceStates([run]).find(row => row.site === site).coolingDown, true);
+    assert.equal(shouldTryProbeBrowser(run), false);
+  }
+});

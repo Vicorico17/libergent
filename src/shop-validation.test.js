@@ -19,3 +19,27 @@ test("source validation chooses vehicles for car marketplaces and parts for auto
   assert.equal(report.sources.find(s => s.site === "autovit.ro").checks[0].query, "bmw x5");
   assert.equal(report.sources.find(s => s.site === "epiesa.ro").checks[0].query, "filtru ulei");
 });
+
+test("access refusals stop checks for that host and do not count as repeated failures", async () => {
+  for (const [status, outcome] of [[403, "blocked"], [429, "rate_limited"]]) {
+    const report = await runShopValidation({ siteKeys: ["price.ro"], search: async () => {
+      throw Object.assign(new Error("denied"), { upstreamStatus: status });
+    } });
+    assert.equal(report.sources[0].checks.length, 1);
+    assert.equal(report.sources[0].checks[0].outcome, outcome);
+    assert.equal(report.sources[0].repeatedNoUsefulResults, false);
+  }
+});
+
+test("validation only counts matches with a usable price and link", async () => {
+  const report = await runShopValidation({ siteKeys: ["olx.ro"], search: async ({query}) => ({
+    rawItemCount: 2, items: [
+      { title: query, price: "2300 lei", condition: "Utilizat", url: "https://www.olx.ro/d/oferta/a.html" },
+      { title: query, price: "", url: "https://www.olx.ro/d/oferta/b.html" }
+    ]
+  }) });
+  for (const check of report.sources[0].checks) {
+    assert.equal(check.usableItemCount, 1);
+    assert.equal(check.knownConditionCount, 1);
+  }
+});

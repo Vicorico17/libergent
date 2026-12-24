@@ -165,3 +165,23 @@ test('aborted searches do not start origin fetches', async t => {
   await assert.rejects(search({ signal: controller.signal }));
   assert.equal(calls, 0);
 });
+
+test('persistent search challenges pause both marketplaces independently and allow recovery', async () => {
+  let time = 0;
+  let calls = 0;
+  const fetchPage = createScrapeTransport({now: () => time, fetchImpl: async () => {
+    calls++;
+    return new Response('', {status: time ? 200 : 403});
+  }});
+  for (const site of ['price.ro', 'okazii.ro']) {
+    assert.equal((await fetchPage('https://www.' + site + '/')).status, 403);
+    assert.equal(needsBrowserFallback({site, ok: false, outcome: 'blocked'}), false);
+  }
+  time = 29 * 60000;
+  for (const site of ['price.ro', 'okazii.ro']) {
+    await assert.rejects(fetchPage('https://' + site + '/search'), err => err.outcome === 'rate_limited');
+  }
+  assert.equal(calls, 2);
+  time += 60001;
+  assert.equal((await fetchPage('https://price.ro/')).status, 200);
+});

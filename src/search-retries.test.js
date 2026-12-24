@@ -95,3 +95,15 @@ test('temporary HTTP failures still recover through a bounded retry', async t =>
     mock.mock.restore();
   }
 });
+
+test('challenge pages with a temporary server status stop after one request', async t => {
+  configure(t);
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    calls++;
+    return new Response('Just a moment', {status: 503, headers: {'cf-mitigated': 'challenge'}});
+  });
+  const result = await search('okazii.ro');
+  assert.equal(result.results[0].outcome, 'blocked');
+  assert.equal(calls, 1);
+});

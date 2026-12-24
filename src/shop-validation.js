@@ -1,3 +1,5 @@
+import { errorOutcome } from "./scrape-outcome.js";
+import { productCondition } from "./product-condition.js";
 import { runSearch } from "./search.js";
 import { SITES, FREE_CAR_SITE_KEYS, PREMIUM_CORE_SITE_KEYS } from "./sites.js";
 import { aggregateMarketplaceResults } from "./aggregate.js";
@@ -70,13 +72,20 @@ async function validateSource({ siteKey, niche, query, provider, limit, maxPages
     });
     const payload = aggregateMarketplaceResults([{ ...result, ok: true, site: siteKey, query }]);
     const includedItemCount = payload.summary.totalListings;
+    const offers = payload.results[0]?.items || [];
+    const usable = offers.filter(item => item.priceRon > 0 && /^https?:\/\//i.test(item.url || ""));
+    const usableItemCount = usable.length;
     return {
       site: siteKey,
       niche,
       query,
       durationMs: Date.now() - startedAt,
       integrationStatus: site.integrationStatus || "experimental",
-      verdict: sourceVerdict({ ok: true, itemCount: includedItemCount }),
+      verdict: sourceVerdict({ ok: true, itemCount: usableItemCount }),
+      outcome: usableItemCount ? "offers" : includedItemCount ? "missing_price_or_link"
+        : result.rawItemCount ? "filtered" : "empty",
+      usableItemCount,
+      knownConditionCount: usable.filter(item => productCondition(item.condition) !== "unknown").length,
       ok: true,
       rawItemCount: result.rawItemCount || 0,
       includedItemCount,
@@ -93,6 +102,9 @@ async function validateSource({ siteKey, niche, query, provider, limit, maxPages
       durationMs: Date.now() - startedAt,
       integrationStatus: site.integrationStatus || "experimental",
       verdict: "fix_or_demote",
+      outcome: controller.signal.aborted ? "timeout" : errorOutcome(error),
+      usableItemCount: 0,
+      knownConditionCount: 0,
       ok: false,
       rawItemCount: 0,
       includedItemCount: 0,
@@ -142,13 +154,15 @@ export async function runShopValidation({ provider = "direct", limit = 20, maxPa
         : siteKey === "a2t.ro" ? ["camera hikvision", "camera dahua"]
         : [VALIDATION_QUERIES[niche], SECOND_VALIDATION_QUERIES[niche]]);
       for (const query of queries) {
-        checks.push(await validateSource({ siteKey, niche, query, provider, limit, maxPages, search }));
+        const check = await validateSource({ siteKey, niche, query, provider, limit, maxPages, search });
+        checks.push(check);
+        if (["blocked", "rate_limited"].includes(check.outcome)) break;
       }
       return {
         site: siteKey, niche, integrationStatus: SITES[siteKey].integrationStatus,
-        verdict: checks.some((check) => check.includedItemCount > 0) ? "candidate_keep"
+        verdict: checks.some((check) => check.usableItemCount > 0) ? "candidate_keep"
           : checks.every((check) => !check.ok) ? "fix_or_demote" : "needs_query_or_parser",
-        repeatedNoUsefulResults: checks.every((check) => check.includedItemCount === 0),
+        repeatedNoUsefulResults: checks.length > 1 && checks.every((check) => check.usableItemCount === 0),
         checks
       };
     }));

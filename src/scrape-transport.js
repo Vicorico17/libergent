@@ -1,6 +1,9 @@
 import { buildAbortSignal } from './abort.js';
 import { scrapeError } from './scrape-outcome.js';
 
+// These search routes consistently refuse automated access. Share a longer
+// pause across user searches and scheduled checks, then allow a fresh check.
+const RESTRICTED_SEARCH_HOSTS = new Set(['okazii.ro', 'price.ro']);
 const MAX_BODY_BYTES = 4 * 1024 * 1024;
 // OLX search HTML exceeds the default bound in production. Keep the larger
 // allowance confined to this origin; streamed responses remain size-limited.
@@ -87,10 +90,13 @@ export function createScrapeTransport({ fetchImpl = (...args) => fetch(...args),
       }
       if (options.metrics) options.metrics.originRequests++;
       const response = await fetchImpl(url, { ...options, signal: buildAbortSignal({ timeoutMs: 30000 }) });
-      const cooldown = retryAfterMs(response.headers.get('retry-after'), now()) ||
-        (response.status === 429 ? 60000 : response.status === 403 ? 30000 : 0);
+      const refused = response.status === 403 || response.headers.get('cf-mitigated') === 'challenge';
+      const requestedDelay = retryAfterMs(response.headers.get('retry-after'), now());
+      const cooldown = refused && RESTRICTED_SEARCH_HOSTS.has(host)
+        ? Math.max(requestedDelay, 30 * 60000)
+        : requestedDelay || (response.status === 429 ? 60000 : refused ? 30000 : 0);
       if (cooldown) {
-        state.until = now() + cooldown;
+        state.until = Math.max(state.until, now() + cooldown);
         if (stub) await stub.fetch('https://scrape.internal/cooldown', { method: 'POST', body: JSON.stringify({ delay: cooldown }) });
       }
       const body = await readBoundedResponse(response, Math.min(responseBodyLimit(url), responseBodyLimit(response.url || url)));
