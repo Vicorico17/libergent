@@ -1,5 +1,19 @@
+import probes from "../docs/benchmarks/ro-offers.json" with { type: "json" };
+import { RO_VALIDATION } from "./ro-validation.js";
 import { SITES, FREE_CAR_SITE_KEYS, FREE_TECH_SITE_KEYS, PREMIUM_SITE_KEYS } from "./sites.js";
-import { SOURCE_VALIDATION_SNAPSHOT } from "./source-validation-snapshot.js";
+import { SOURCE_VALIDATION_SNAPSHOT as previous } from "./source-validation-snapshot.js";
+
+const SOURCE_VALIDATION_SNAPSHOT = { ...previous, ...RO_VALIDATION };
+for (const [site, probe] of Object.entries(probes)) {
+  if (Date.parse(probe.observedAt) <= Date.parse(SOURCE_VALIDATION_SNAPSHOT[site]?.checkedAt)) continue;
+  SOURCE_VALIDATION_SNAPSHOT[site] = {
+    checkedAt: probe.observedAt, environment: "local-node",
+    queries: probe.checks.map(c => ({
+      query: c.query, ok: Number.isFinite(c.offers), accepted: c.offers ?? 0,
+      error: Number.isFinite(c.offers) ? "" : c.state
+    }))
+  };
+}
 
 // Customer-facing coverage comes from the same registry as search routing.
 // Registration is not evidence that a source is healthy or returns inventory.
@@ -7,16 +21,17 @@ export function buildSourceCatalog() {
   return Object.entries(SITES).map(([domain, site]) => ({
     domain,
     sourceType: site.sourceType || "classifieds",
-    sourceCategory: FREE_TECH_SITE_KEYS.includes(domain) ? "refurbished"
+    sourceCategory: ["totalconvert.ro", "hopeamanet.ro", "interlink.ro", "it-sh.ro"].includes(domain) ? "second_hand"
+      : FREE_TECH_SITE_KEYS.includes(domain) ? "refurbished"
       : site.sourceType === "price_aggregator" ? "price_comparison"
       : site.sourceType === "retailer_marketplace" ? "mixed"
       : site.sourceType === "retailer" ? "retail" : "second_hand",
     tier: PREMIUM_SITE_KEYS.includes(domain) ? "premium" : "free",
     status: site.integrationStatus,
-    productionValidation: SOURCE_VALIDATION_SNAPSHOT[domain]?.productionChecks?.map((check) => ({
+    productionValidation: previous[domain]?.productionChecks?.map((check) => ({
       checkedAt: check.checkedAt, query: check.query, ok: check.ok, accepted: check.accepted, error: check.error, cacheHit: check.cacheHit
     })) || [],
-    browserValidation: SOURCE_VALIDATION_SNAPSHOT[domain]?.browserChecks?.map((check) => ({
+    browserValidation: previous[domain]?.browserChecks?.map((check) => ({
       checkedAt: check.checkedAt, query: check.query, engine: check.engine,
       accepted: check.accepted, priceVerified: check.priceVerified
     })) || [],

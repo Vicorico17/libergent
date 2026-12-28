@@ -1,3 +1,4 @@
+import { samePhoneEdition } from "./major-routes.js";
 import { productCondition } from "../product-condition.js";
 import { normalizeListing } from "../normalize.js";
 import { extractImageCandidate } from "./image.js";
@@ -383,6 +384,37 @@ export function parseEmagHtml(html, limit, { origin }) {
 }
 
 export function parseEvomagHtml(html, limit, { origin }) {
+  // The retailer sometimes explicitly reports zero results even for common
+  // terms. Never fill these pages from the menu, promotions or footer.
+  if (/<div\b[^>]*class=["']noResults["'][^>]*>\s*CRITERIILE DE FILTRARE SELECTATE DE DUMNEAVOASTRA NU AU RETURNAT NICI UN REZULTAT!\s*<\/div>\s*<div\b[^>]*class=["']product_grid\b[^>]*>\s*<\/div>/i.test(html)) {
+    return { items: [], totalResults: 0, rawItemCount: 0, hasNextPage: false };
+  }
+  // Structured prices are indexed by product URL. Confirm each card's own
+  // stock because evoMAG keeps sold-out products in the same ItemList.
+  const cards = html.split(/<div class="nice_product_item\b/).slice(1);
+  const list = cards.length && parseJsonLdScripts(html).find(entry =>
+    entry?.["@type"] === "ItemList" && Array.isArray(entry.itemListElement));
+  if (list) {
+    const prices = new Map();
+    for (const entry of list.itemListElement) {
+      const item = normalizeJsonLdProduct(entry, origin);
+      if (item?.currency === "RON" && item.url.startsWith(origin + "/") &&
+          item.url === entry?.item?.offers?.url) prices.set(item.url, item);
+    }
+    const items = [];
+    for (const card of cards) {
+      if (items.length >= limit) break;
+      const path = card.match(/href="(\/[^"]+\.html)"/)?.[1];
+      const item = prices.get(origin + path);
+      if (!item) continue;
+      const stock = stripTags(card.match(/class="npi_stock">([\s\S]*?)<\/div>/)?.[1] || "");
+      if (!/^in stoc (?:magazin|depozit|furnizor)$/i.test(stock)) continue;
+      prices.delete(item.url);
+      items.push({ ...item, sellerType: "Retailer", availability: "in_stock",
+        imageUrl: toAbsoluteUrl(extractImageCandidate(card), origin) });
+    }
+    return { items, rawItemCount: cards.length, hasNextPage: null, totalResults: null };
+  }
   const items = dedupeItems(parseEvomagProducts(html, origin, limit)).slice(0, limit);
   return {
     items,
@@ -396,6 +428,7 @@ export function parseAltexSearchJson(raw, limit, { origin = "https://altex.ro", 
   const products = Array.isArray(raw?.products) ? raw.products : [];
   const items = products.flatMap((product) => {
     const title = cleanText(product?.name || "");
+    if (product?.stock_status === 0 || product?.status === 0 || product?.preorder_status === 1) return [];
     const sku = cleanText(product?.sku || "");
     const slug = cleanText(product?.url_key || "");
     const numericPrice = Number(product?.price);
@@ -409,6 +442,7 @@ export function parseAltexSearchJson(raw, limit, { origin = "https://altex.ro", 
       postedAt: "",
       condition: "Nou",
       sellerType: cleanText(product.price_seller_name || sellerName),
+      ...(product.stock_status === 1 ? { availability: "in_stock" } : {}),
       url: toAbsoluteUrl(`/${slug}/cpd/${encodeURIComponent(sku)}/`, origin),
       imageUrl: toAbsoluteUrl(product.thumbnail || product.small_image || product.image || "", origin)
     }];
@@ -419,7 +453,7 @@ export function parseAltexSearchJson(raw, limit, { origin = "https://altex.ro", 
   const requiredVariants = String(query).toLowerCase().split(/[^a-z0-9]+/).filter((token) => modelVariants.has(token));
   const relevantItems = dedupedItems.filter((item) => {
     const titleTokens = new Set(item.title.toLowerCase().split(/[^a-z0-9]+/));
-    return requiredVariants.every((token) => titleTokens.has(token));
+    return samePhoneEdition(query, item.title) && requiredVariants.every((token) => titleTokens.has(token));
   }).slice(0, limit);
   return {
     items: relevantItems,
@@ -452,6 +486,7 @@ export function parseShopManiaHtml(html, limit, { url }) {
   if (!opening) return parseRetailHtml(html, limit, { origin: new URL(url).origin });
   const list = html.slice(opening.index + opening[0].length).split(/<\/ul>/i, 1)[0];
   const items = [];
+  const detailCards = [];
   let rawItemCount = 0;
   for (const match of list.matchAll(/<li\b[^>]*\bid=["'](p-\d+)["'][^>]*>([\s\S]*?)<\/li>/gi)) {
     const [, id, card] = match;
@@ -459,6 +494,11 @@ export function parseShopManiaHtml(html, limit, { url }) {
     const title = stripTags(card.match(/<(?:span|a)\b[^>]*class=["']prod-item-name\b[^"']*["'][^>]*>([\s\S]*?)<\/(?:span|a)>/i)?.[1] || "");
     const amount = card.match(/<span\b[^>]*class=["']prod-price["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] || "";
     const price = stripTags(amount.replace(/<\/?sup>/gi, ""));
+    const detailUrl = card.match(/<a\b[^>]*class="prod-item-name"[^>]*href="(https:\/\/www\.shopmania\.ro\/[\w-]+\/p-[\w-]+-\d+)"/i)?.[1];
+    if (title && detailUrl?.endsWith("-" + id.slice(2)) && card.includes("prod-interval")) {
+      detailCards.push({ title, url: detailUrl, sku: id.slice(2) });
+      continue;
+    }
     const availability = stripTags(card.match(/class=["']prod-item-shipping["'][^>]*>([^<]*)/i)?.[1] || "");
     if (!title || !/^[\d.\s]+(?:,\d{1,2})?\s*(?:ron|lei)$/i.test(price) ||
         !/^[i\u00ee]n stoc\b/i.test(availability.trim())) continue;
@@ -467,7 +507,25 @@ export function parseShopManiaHtml(html, limit, { url }) {
     items.push({ title, price, url: new URL("#" + id, url).href,
       imageUrl: cleanText(image), sellerName: cleanText(merchant) });
   }
-  return { items: dedupeItems(items).slice(0, limit), rawItemCount, totalResults: null, hasNextPage: null };
+  return { items: dedupeItems(items).slice(0, limit), detailCards, rawItemCount, totalResults: null, hasNextPage: null };
+}
+
+export function shopManiaBenchmark(html, card) {
+  for (const data of parseJsonLdScripts(html)) {
+    const product = data?.product;
+    const offers = product?.offers;
+    if (product?.["@type"] !== "ProductModel" || String(product.sku) !== card.sku ||
+        offers?.["@type"] !== "AggregateOffer" || offers.priceCurrency !== "RON" ||
+        !/^https?:\/\/schema\.org\/InStock$/.test(offers.availability) ||
+        !Number.isInteger(offers.offerCount) || offers.offerCount < 1 ||
+        !Number.isFinite(offers.lowPrice) || offers.lowPrice <= 0 ||
+        !product.name || cleanText(product.name) !== card.title) continue;
+    return { title: card.title, url: card.url, priceRon: offers.lowPrice, price: offers.lowPrice + " RON",
+      currency: "RON", condition: "Nou", availability: "in_stock", isAggregatePrice: true,
+      offerCount: offers.offerCount, brand: product.brand?.name,
+      imageUrl: /^https:\/\/s\.cdnshm\.com\//.test(product.image) ? product.image : "" };
+  }
+  return null;
 }
 
 export function parseRetailHtml(html, limit, { origin }) {
@@ -496,4 +554,55 @@ export function parseF64Html(html, limit, { origin }) {
     .filter((item) => new URL(item.url).pathname.endsWith("/p"))
     .slice(0, limit);
   return { items, totalResults: null, rawItemCount: items.length, hasNextPage: null };
+}
+
+
+// Shopify search grids also contain unit prices and page-level recommendations.
+// Read only the explicit selling price inside a closed product card.
+export function parseAnimaxHtml(html, limit = 20) {
+  const items = [];
+  const seen = new Set();
+  const gridOpen = /<div\b[^>]*\sid=["']product-grid["'][^>]*>/i.exec(html);
+  let grid = "";
+  if (gridOpen) {
+    const rest = html.slice(gridOpen.index + gridOpen[0].length);
+    let depth = 1;
+    for (const tag of rest.matchAll(/<\/?div\b[^>]*>/gi)) {
+      depth += tag[0].startsWith("</") ? -1 : 1;
+      if (!depth) { grid = rest.slice(0, tag.index); break; }
+    }
+  }
+  for (const match of grid.matchAll(/<product-card\b[^>]*>([\s\S]*?)<\/product-card>/gi)) {
+    if (items.length >= limit) break;
+    const block = match[1];
+    if (/<product-card\b/i.test(block)) continue;
+    const titleSection = block.split(/class=["']title-price-wrap["']/i)[1];
+    const anchor = titleSection?.match(/<a\b[^>]*\bhref=["'](\/products\/[\w-]+)(?:[?#][^"']*)?["'][^>]*>([\s\S]*?)<\/a>/i);
+    if (!anchor || seen.has(anchor[1])) continue;
+    const title = stripTags(anchor[2]);
+    const priceText = titleSection.match(/<span\b[^>]*class=["'][^"']*\bprice-item--sale\b[^"']*["'][^>]*>\s*(?:<span\b[^>]*>\s*)?([\d., ]+\s*(?:lei|RON))\s*<\/span>/i)?.[1];
+    if (!title || !priceText || !/[1-9]/.test(priceText)) continue;
+    const image = block.match(/<img\b[^>]*\ssrc=["']((?:https:)?\/\/(?:animax\.ro|cdn\.shopify\.com)\/[^"']+)["']/i)?.[1];
+    items.push({ title, price: cleanText(priceText), currency: "RON", condition: "Nou", sellerType: "Retailer",
+      url: "https://animax.ro" + anchor[1], imageUrl: toAbsoluteUrl(image, "https://animax.ro") });
+    seen.add(anchor[1]);
+  }
+  return { items, rawItemCount: items.length, totalResults: null, hasNextPage: null };
+}
+
+export function parsePcHouseHtml(html, limit = 30) {
+  const items = [];
+  const seen = new Set();
+  for (const card of html.split('<li class="item product product-item">').slice(1)) {
+    if (items.length >= limit) break;
+    const block = card.split("</li>", 1)[0];
+    const link = block.match(/<a class="product-item-link" href="(https:\/\/www\.pchouse\.ro\/[\w-]+\.html)">([^<]+)<\/a>/i);
+    const price = Number(block.match(/data-price-amount="(\d+(?:\.\d+)?)" data-price-type="finalPrice"/)?.[1]);
+    if (!link || seen.has(link[1]) || !(price > 0) || !/\brefurbished\b/i.test(link[2])) continue;
+    const imageUrl = block.match(/<img class="product-image-photo\s*" src="(https:\/\/www\.pchouse\.ro\/media\/[^"]+)"/)?.[1];
+    items.push({ title: stripTags(link[2]), url: link[1], imageUrl, price: price.toFixed(2).replace(".", ",") + " lei",
+      currency: "RON", condition: "Recondiționat", sellerType: "Retailer" });
+    seen.add(link[1]);
+  }
+  return { items, rawItemCount: items.length };
 }

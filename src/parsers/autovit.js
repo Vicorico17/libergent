@@ -94,9 +94,15 @@ function parseListingBlock(block) {
   }
 
   const text = stripTags(block);
-  const yearMatch = text.match(/\b(19[8-9]\d|20[0-3]\d)\b/);
-  const mileageMatch = text.match(/(\d{1,3}(?:[ .]\d{3})*)\s*km\b/i);
-  const fuelMatch = text.match(/\b(Benzina|Diesel|Hibrid(?: Plug-In)?|Electric)\b/i);
+  const parameter = name => {
+    const field = [...block.matchAll(/<dd\b[^>]*\bdata-parameter=["']([\w-]+)["'][^>]*>([\s\S]*?)<\/dd>/gi)]
+      .find(match => match[1] === name);
+    return field ? stripTags(field[2]).replace(/\s+/g, " ").trim() : "";
+  };
+  const yearMatch = (parameter("year") || text).match(/\b(19[8-9]\d|20[0-3]\d)\b/);
+  const mileageField = parameter("mileage");
+  const mileageMatch = (mileageField || text).match(/\b(\d{1,3}(?:[ .]\d{3})+|\d+)\s*km\b/i);
+  const fuelMatch = (parameter("fuel_type") || text).match(/\b(Benzina|Diesel|Hibrid(?: Plug-In)?|Electric)\b/i);
   const locationMatch = text.match(/\b([A-ZĂÂÎȘȚ][a-zăâîșț-]+(?:\s+[A-ZĂÂÎȘȚ][a-zăâîșț-]+)*)\s+\(([A-ZĂÂÎȘȚa-zăâîșț-]+)\)/);
   const details = [
     mileageMatch ? `${cleanText(mileageMatch[1])} km` : "",
@@ -104,10 +110,11 @@ function parseListingBlock(block) {
     yearMatch?.[1] || ""
   ].filter(Boolean);
 
-  return {
+  const price = parsePrice(block);
+  const item = {
     title,
-    price: parsePrice(block),
-    currency: /€|eur/i.test(block) ? "EUR" : /\blei|ron\b/i.test(block) ? "RON" : "",
+    price,
+    currency: /€|eur/i.test(price) ? "EUR" : /\b(?:lei|ron)\b/i.test(price) ? "RON" : "",
     location: locationMatch ? `${locationMatch[1]} (${locationMatch[2]})` : "",
     postedAt: /Reactualizat/i.test(text) ? "Reactualizat" : /Publicat/i.test(text) ? "Publicat" : "",
     condition: details.join(" • "),
@@ -115,6 +122,10 @@ function parseListingBlock(block) {
     url,
     imageUrl: toAbsoluteUrl(imageUrl)
   };
+  // Only a labeled odometer can link a price. A description might mention
+  // warranty coverage, battery range or the distance to another city.
+  const km = mileageField.match(/^(\d{1,3}(?:[ .]\d{3})+|\d+)\s*km$/i)?.[1];
+  return { item, km: km ? Number(km.replace(/[ .]/g, "")) : null };
 }
 
 function parseTotalResults(html) {
@@ -148,13 +159,18 @@ function parseJsonLdOffers(html) {
 
   return offers.map((offer) => {
     const price = offer?.priceSpecification?.price;
-    const currency = offer?.priceSpecification?.priceCurrency || "";
-    const title = offer?.itemOffered?.name || "";
+    const currency = String(offer?.priceSpecification?.priceCurrency || "").trim().toUpperCase();
+    const vehicle = offer?.itemOffered;
+    const distance = vehicle?.mileageFromOdometer;
+    const link = offer?.url || vehicle?.url;
     return {
-      title: cleanText(title),
-      url: toAbsoluteUrl(offer?.url || offer?.itemOffered?.url || ""),
-      price: price ? `${price} ${currency}`.trim() : "",
-      currency: cleanText(currency)
+      title: typeof vehicle?.name === "string" ? cleanText(vehicle.name) : "",
+      url: typeof link === "string" ? toAbsoluteUrl(link) : "",
+      km: distance?.unitCode === "KMT" && /^\d+$/.test(String(distance.value)) ? Number(distance.value) : null,
+      hasDistance: distance != null,
+      price: /^(?:EUR|RON)$/.test(currency) && /^\d+(?:[.,]\d{1,2})?$/.test(String(price)) && Number(String(price).replace(",", ".")) > 0
+        ? String(price) + " " + currency : "",
+      currency
     };
   });
 }
@@ -163,20 +179,27 @@ function parseJsonLdOffers(html) {
 export function parseAutovitHtml(html, limit, { url = "" } = {}) {
   const blocks = splitListingBlocks(html);
   const jsonLdOffers = parseJsonLdOffers(html);
-  const items = blocks
-    .map(parseListingBlock)
-    .filter(Boolean)
-    .map((item) => {
-      if (item.price) {
-        return item;
-      }
-
-      const identity = value => value.toLowerCase().replace(/\s+/g, " ").trim();
-      const canonicalUrl = value => value.split(/[?#]/)[0].replace(/\/$/, "");
+  const cards = blocks.map(parseListingBlock).filter(Boolean);
+  const identity = value => value.toLowerCase().replace(/\s+/g, " ").trim();
+  const canonicalUrl = value => value.split(/[?#]/)[0].replace(/\/$/, "");
+  const items = cards
+    .map(({ item, km: distance }) => {
+      if (item.price) return item;
       const byUrl = jsonLdOffers.filter(candidate => candidate.url && canonicalUrl(candidate.url) === canonicalUrl(item.url));
-      const byTitle = jsonLdOffers.filter(candidate => !candidate.url && identity(candidate.title) === identity(item.title));
-      const matches = byUrl.length ? byUrl : byTitle;
-      const offer = matches.length === 1 ? matches[0] : null;
+      let offer = byUrl.length === 1 ? byUrl[0] : null;
+      if (!byUrl.length) {
+        // Autovit publishes URL-less Car offers. Require the exact title and
+        // odometer value to identify one card AND one offer, regardless of order.
+        const sameTitle = candidate => identity(candidate.title) === identity(item.title);
+        const matchingCards = cards.filter(card => sameTitle(card.item));
+        const candidates = jsonLdOffers.filter(sameTitle);
+        const exact = candidates.filter(candidate => candidate.km === distance);
+        if (distance !== null && exact.length === 1 && matchingCards.filter(card => card.km === distance).length === 1) {
+          if (!exact[0].url) offer = exact[0];
+        } else if (matchingCards.length === 1 && candidates.length === 1 && !candidates[0].url && !candidates[0].hasDistance) {
+          offer = candidates[0];
+        }
+      }
       if (!offer?.price) {
         return item;
       }

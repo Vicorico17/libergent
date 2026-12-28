@@ -690,6 +690,24 @@ const CATEGORY_PRICE_FLOORS_RON = {
   kitchen: 80
 };
 
+// Exact Romanian noun forms after diacritic folding. Avoid generic
+// stemming, which can collapse unrelated products and model names.
+const DOG_FORMS = Object.freeze(["caine", "caini", "cainele", "cainii", "cainelui", "cainilor"]);
+const CAT_FORMS = Object.freeze(["pisica", "pisici", "pisicile", "pisicii", "pisicilor"]);
+export function petForms(token) {
+  if (DOG_FORMS.includes(token)) return DOG_FORMS;
+  if (CAT_FORMS.includes(token)) return CAT_FORMS;
+  return null;
+}
+
+export function conflictsWithPetSpecies(queryTokens, titleTokens) {
+  const has = (tokens, forms) => forms.some(token => tokens.has(token));
+  const dog = has(queryTokens, DOG_FORMS);
+  const cat = has(queryTokens, CAT_FORMS);
+  if (dog === cat) return false;
+  return has(titleTokens, dog ? CAT_FORMS : DOG_FORMS) && !has(titleTokens, dog ? DOG_FORMS : CAT_FORMS);
+}
+
 const TOKEN_VARIANTS = {
   "1tb": ["1024gb"], "1024gb": ["1tb"],
   "2tb": ["2048gb"], "2048gb": ["2tb"],
@@ -762,7 +780,8 @@ function escapeRegExp(value) {
 
 function getTokenVariants(token) {
   const normalized = normalizeText(token);
-  return [normalized, ...(TOKEN_VARIANTS[normalized] || [])];
+  const variants = Object.hasOwn(TOKEN_VARIANTS, normalized) ? TOKEN_VARIANTS[normalized] : [];
+  return petForms(normalized) || [normalized, ...variants];
 }
 
 function tokenSetHasTerm(tokens, term) {
@@ -1015,6 +1034,10 @@ function isPhoneBatteryHealthSignal(text, queryProfile, term) {
 function productIntentEvidence(text, title, queryProfile) {
   if (queryProfile.queryType !== "main_product") return text;
   const normalizedTitle = normalizeText(title);
+  // A drill sold without its battery is still a drill.
+  if (/^(?:masina de gaurit|bormasina)\b/.test(normalizedTitle)) {
+    text = text.replace(/\bfara acumulator si incarcator incluse\b/g, " ");
+  }
   // A product-led offer with an explicitly included accessory differs
   // from a listing whose subject is the accessory itself.
   if (/^(?:(?:vand|telefon|smartphone|laptop|apple|google|samsung)\s+)*(?:iphone|galaxy|pixel|macbook|ipad|thinkpad)\b/.test(normalizedTitle)) {
@@ -1022,7 +1045,7 @@ function productIntentEvidence(text, title, queryProfile) {
   }
   const streamingTitle = /^(?:(?:vand|media player|player|dispozitiv)\s+)*apple tv\b/.test(normalizedTitle);
   if (streamingTitle) return text.replace(/\b(?:cu|include|inclus|with) (?:telecomanda|remote)(?: siri)?\b/g, " ");
-  const phoneTitle = /^(?:(?:vand|telefon|mobil|smartphone|apple)\s+)*(?:iphone\s*\d|(?:samsung\s*(?:galaxy\s*)?|galaxy\s*)[sa]\d)/.test(normalizedTitle);
+  const phoneTitle = /^(?:(?:vand|telefon|mobil|smartphone|apple|samsung)\s+)*(?:iphone\s*\d|(?:samsung\s*(?:galaxy\s*)?|galaxy\s*)[sa]\d)/.test(normalizedTitle);
   if (phoneTitle) {
     return text
       .replace(/\b(?:adus|importat) din usa\b|\bmodel usa\b/g, " ")
@@ -1044,10 +1067,7 @@ function findNegativeMatches(text, queryProfile) {
       if (includesToken(queryTokenSet, term)) {
         continue;
       }
-      if (isPhoneBatteryHealthSignal(text, queryProfile, term)) {
-        continue;
-      }
-      if (includesToken(textTokens, term)) {
+      if (includesToken(textTokens, term) && !isPhoneBatteryHealthSignal(text, queryProfile, term)) {
         matches.push({ intent, term });
       }
     }
@@ -1160,14 +1180,21 @@ function detectModelVariantMismatch({ title, text, queryProfile }) {
   const queryTokens = new Set(queryProfile.tokens);
   const titleTokens = new Set(tokenize(normalizedTitle));
   const textTokens = new Set(tokenize(normalizedText));
+  if (conflictsWithPetSpecies(queryTokens, titleTokens)) {
+    return { mismatch: true, reason: "pet_species_mismatch" };
+  }
   // A description can mention upgrades and comparisons to other products.
   // Explicit title specs take precedence over that secondary evidence.
+  const boschFamily = queryProfile.normalized.match(/\bbosch\s+(gsb|gsh|gsr|gbh|gws|gst)\b/);
+  if (boschFamily && !new RegExp("\\b" + boschFamily[1] + "(?:\\d|\\b)").test(normalizedTitle)) {
+    return { mismatch: true, reason: "bosch_family_mismatch" };
+  }
   const hasTitlePhoneModel = /\b(?:iphone\s*\d|(?:samsung\s*(?:galaxy\s*)?|galaxy\s*)[sa]\d)/.test(normalizedTitle);
-  const explicitTitleVariant = ["pro", "max", "mini", "plus", "ultra"].some(token => titleTokens.has(token));
+  const explicitTitleVariant = ["pro", "max", "mini", "plus", "ultra", "fe", "edge"].some(token => titleTokens.has(token));
   const description = normalizedText.slice(normalizedTitle.length).trim();
   const variantEvidence = description
     .split(/\b(?:nu este|nu e|nu sunt|fara|schimb|upgrade|comparabil|comparatie|similar|alternativa)\b/)[0];
-  const phoneModelPattern = /\b(iphone\s*\d{1,2}e?|(?:samsung\s*(?:galaxy\s*)?|galaxy\s*)[sa]\d{2})\b((?:\s+(?:pro|max|mini|plus|ultra)\b)*)/g;
+  const phoneModelPattern = /\b(iphone\s*\d{1,2}e?|(?:samsung\s*(?:galaxy\s*)?|galaxy\s*)[sa]\d{2})\b((?:\s+(?:pro|max|mini|plus|ultra|fe|edge)\b)*)/g;
   const modelKey = value => value.replace(/(?:samsung|galaxy)\s*/g, "").replace(/\s+/g, "");
   const titleModel = [...normalizedTitle.matchAll(phoneModelPattern)][0]?.[1];
   const descriptionVariants = [...variantEvidence.matchAll(phoneModelPattern)]
@@ -1265,7 +1292,7 @@ function detectModelVariantMismatch({ title, text, queryProfile }) {
     return { mismatch: true, reason: "pro_max_vs_pro" };
   }
 
-  const strictVariantTokens = ["mini", "plus", "ultra"];
+  const strictVariantTokens = ["mini", "plus", "ultra", ...(queryGalaxyModels.length ? ["fe", "edge"] : [])];
   for (const variant of strictVariantTokens) {
     const queryHasVariant = queryTokens.has(variant);
     const listingHasVariant = listingTokens.has(variant);
@@ -1394,22 +1421,26 @@ function getListingType({ title, text, queryProfile, negativeMatches }) {
   ) ||
     includesAnyPhrase(titleText, CONTEXTUAL_SPARE_PART_PHRASES);
   const startsWithProductAnchor = productAnchors.some((anchor) => textStartsWithTerm(titleText, anchor));
-  const startsWithAccessory = allAccessoryHeads.some((term) => textStartsWithTerm(titleText, term));
-  const accessoryForProduct = allAccessoryHeads.some((term) =>
-    productAnchors.some((anchor) =>
-      titleText.includes(`${normalizeText(term)} ${anchor}`) ||
-      titleText.includes(`${normalizeText(term)} pentru ${anchor}`) ||
-      titleText.includes(`${normalizeText(term)} for ${anchor}`) ||
-      titleText.includes(`${anchor} ${normalizeText(term)}`)
-    )
-  );
   const productWithAccessory = BUNDLE_MARKERS.some((marker) => textHasTerm(titleText, titleTokens, marker)) &&
     hasAnchor &&
     hasAccessoryHead;
   const accessorySet = ["set", "pachet", "kit"].some((marker) => textStartsWithTerm(titleText, marker)) &&
     hasAnchor &&
     hasAccessoryHead;
-  const clearAccessoryMatch = hasAnchor && hasAccessoryHead && (startsWithAccessory || accessoryForProduct || accessorySet);
+  const startsWithAccessory = allAccessoryHeads.some((term) => textStartsWithTerm(titleText, term));
+  // Only test head/anchor combinations when they can change the verdict.
+  const clearAccessoryMatch = hasAnchor && hasAccessoryHead && (
+    accessorySet || startsWithAccessory ||
+    allAccessoryHeads.some((term) => {
+      const head = normalizeText(term);
+      return productAnchors.some((anchor) =>
+        titleText.includes(`${head} ${anchor}`) ||
+        titleText.includes(`${head} pentru ${anchor}`) ||
+        titleText.includes(`${head} for ${anchor}`) ||
+        titleText.includes(`${anchor} ${head}`)
+      );
+    })
+  );
 
   if (negativeMatches.some((match) => match.intent === "wanted")) {
     return "wanted";

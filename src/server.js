@@ -1,3 +1,4 @@
+import { catalogResults, enrichPrices } from "./catalog-store.js";
 import { handleApiReference } from "./developer-reference.js";
 import { handleAgentDiscovery } from "./agent-discovery.js";
 import { applyJevProductDecision } from "./jev.js";
@@ -47,6 +48,11 @@ const ASSETS_DIR = path.join(ROOT, "ui", "out");
 const LEAD_API_PATHS = new Set(["/api/leads", "/api/lead", "/api/email-leads", "/api/email_leads", "/api/waitlist"]);
 
 loadEnv(ROOT);
+let retailDb;
+if (process.env.LIBERGENT_CATALOG_PATH !== "off") {
+  try { retailDb = (await import("./catalog-local.js")).openCatalog(); }
+  catch { console.warn("Local retail storage unavailable; live search remains enabled."); }
+}
 
 function normalizeApiPathname(pathname = "") {
   return pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
@@ -313,7 +319,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (apiPath === "/api/deals" || apiPath.startsWith("/api/deals/") || apiPath === "/api/whatsapp/send" || apiPath === "/api/conversations" || apiPath.startsWith("/api/conversations/")) {
+  if (apiPath === "/api/muse/discover" || apiPath === "/api/deals" || apiPath.startsWith("/api/deals/") || apiPath === "/api/whatsapp/send" || apiPath === "/api/conversations" || apiPath.startsWith("/api/conversations/")) {
     const parsed = req.method === "POST" || req.method === "PATCH" ? await readJsonBody(req) : null;
     if (parsed?.error) { sendJson(res, parsed.error.includes("large") ? 413 : 400, { error: parsed.error }); return; }
     const response = await worker.fetch(new Request(url, {
@@ -376,8 +382,10 @@ const server = http.createServer(async (req, res) => {
       const siteKeys = getFreeSearchSiteKeys(site, query);
       const freeProvider = getFreeSearchProvider(provider);
       const maxPriceRon = parseMaxPriceRon(url.searchParams.get("maxPriceRon"));
-      const payload = await searchAcrossSites({ allowAdult, query, condition, provider: freeProvider, limit, maxPages, siteKeys, viewerLocation, maxPriceRon });
+      const payload = await searchAcrossSites({ allowAdult, query, condition, provider: freeProvider, limit, maxPages, siteKeys, viewerLocation, maxPriceRon,
+        catalog: !adultSearch && ["default","all"].includes(site) ? catalogResults(retailDb, query, limit) : null });
       payload.summary.jevDecision = await applyJevProductDecision(payload, { env: process.env, query, condition, tier: "free" });
+      if (!adultSearch) await enrichPrices(payload, retailDb);
       payload.searchTier = "free";
       if (!adultSearch) await logSearchEvent({ query, condition, provider: freeProvider, siteKeys, payload });
       sendJson(res, 200, payload);
@@ -435,11 +443,12 @@ const server = http.createServer(async (req, res) => {
       const freeSiteKeys = (site === "all" ? getSiteKeysForAllSearch(query) : getDefaultSiteKeys())
         .filter((siteKey) => !PREMIUM_SITE_KEYS.includes(siteKey));
       const execute = async () => {
-        const [freePayload, premiumPayload] = await Promise.all([
+        const [feedResults, freePayload, premiumPayload] = await Promise.all([
+          catalogResults(adultSearch ? null : retailDb, query, limit),
           searchAcrossSites({ allowAdult, query, condition, provider: provider === "auto" ? "direct" : provider, limit, maxPages, siteKeys: freeSiteKeys }),
           searchAcrossSites({ allowAdult, query, condition, provider: provider === "auto" ? "direct" : provider, limit, maxPages: 1, siteKeys: premiumSiteKeys })
         ]);
-        const payload = aggregateMarketplaceResults([...freePayload.results, ...premiumPayload.results], {
+        const payload = aggregateMarketplaceResults([...freePayload.results, ...premiumPayload.results, ...feedResults], {
           condition,
           maxPriceRon,
           creditBudget: freePayload.summary?.creditBudget || 0,
@@ -447,6 +456,7 @@ const server = http.createServer(async (req, res) => {
           viewerLocation,
           allowAdult
         });
+        if (!adultSearch) await enrichPrices(payload, retailDb);
         payload.searchTier = "premium";
         payload.summary.premiumMarketplaces = premiumSiteKeys.length;
         payload.summary.browserSessionsUsed = 0;

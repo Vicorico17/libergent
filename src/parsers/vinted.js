@@ -88,13 +88,19 @@ function splitGridItems(html) {
 }
 
 function parseGridItem(card) {
-  // Current cards use an unlabelled overlay link and put the product
-  // metadata in the image alt. Older cards put it on the anchor itself.
-  const link = card.match(/<a\b[^>]*\shref="(?:https:\/\/(?:www\.)?vinted\.ro)?\/items\/[^"]+"[^>]*>/i)?.[0] || "";
-  const url = toAbsoluteUrl(link.match(/\shref="([^"]+)"/i)?.[1]);
+  // Current overlays use aria-labelledby and put the localized offer on the
+  // image. Match the item link independently of title and attribute order.
+  const link = card.match(/<a\b[^>]*\shref="(?:https:\/\/(?:www\.)?vinted\.ro)?\/items\/\d+[^"]*"[^>]*>/i)?.[0];
+  if (!link) return null;
+  const href = link.match(/\shref="([^"]+)"/i)?.[1];
+  const path = cleanText(href).split(/[?#]/)[0];
+  if (!/^(?:https:\/\/(?:www\.)?vinted\.ro)?\/items\/\d+(?:-[^/\\\s]+)?\/?$/i.test(path)) return null;
+  const title = link.match(/\stitle="([^"]*)"/i)?.[1];
   const imageUrl = extractImageCandidate(card);
-  const labels = [link.match(/\stitle="([^"]+)"/i)?.[1], card.match(/<img[^>]+alt="([^"]+)"/i)?.[1]];
-  const rawLabel = cleanText(labels.find(label => label && parsePriceFromLabel(label)));
+  const imageAltMatch = card.match(/<img[^>]+alt="([^"]*)"[^>]*>/i);
+  const rawLabel = cleanText([title, imageAltMatch?.[1]].find(label => label && parsePriceFromLabel(label)));
+  const url = toAbsoluteUrl(path);
+
   if (!rawLabel || !url) {
     return null;
   }

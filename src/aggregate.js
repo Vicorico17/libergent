@@ -1,3 +1,4 @@
+import { dedupeOffers } from "./price-intelligence.js";
 import { listingIdentity } from "./listing-identity.js";
 import { productCondition } from "./product-condition.js";
 
@@ -43,7 +44,10 @@ function dedupeCandidateKey(item = {}) {
   }
 
   if (isNewProductSource(item)) {
-    return "new:" + normalizedTitle;
+    // Equal titles from different merchants are competing prices. Anonymous
+    // comparison minima remain a single benchmark per normalized title.
+    const merchant = item.merchant || (item.sourceType === "retailer" ? item.site : "");
+    return JSON.stringify(["new", merchant, normalizedTitle, item.gtin || "", item.variant || ""]);
   }
 
   return [
@@ -266,7 +270,7 @@ function extractPhoneSpecs(item) {
   const serviceHistory = /\b(schimbat|inlocuit|înlocuit|service|reparat)\b/.test(normalized);
   const cracked = /\b(spart|fisurat|crapat|crăpat|display spart|ecran spart)\b/.test(normalized);
   const modelMatch = normalized.match(/\biphone\s*(\d{2})(?:\s*(pro max|pro|plus|mini|max))?\b/) ||
-    normalized.match(/\bgalaxy\s*(s\d{2}|a\d{2}|z\s*flip\s*\d|z\s*fold\s*\d)(?:\s*(ultra|plus|\+))?\b/);
+    normalized.match(/\bgalaxy\s*(s\d{2}|a\d{2}|z\s*flip\s*\d|z\s*fold\s*\d)(?:\s*(ultra|plus|fe|edge|\+))?\b/);
   const brand =
     normalized.includes("iphone") ? "Apple" :
     normalized.includes("samsung") || normalized.includes("galaxy") ? "Samsung" :
@@ -869,6 +873,7 @@ function getCandidateDuplicateKey(item = {}) {
 
 function dedupeNormalizedResults(results) {
   const bestByDuplicateKey = new Map();
+  const original = new WeakMap();
   let originalItemCount = 0;
 
   for (const result of results) {
@@ -879,6 +884,7 @@ function dedupeNormalizedResults(results) {
     for (const item of result.items) {
       originalItemCount += 1;
       const itemWithSite = { ...item, site: result.site };
+      original.set(itemWithSite, item);
       const duplicateKey = getCandidateDuplicateKey(itemWithSite);
       if (!duplicateKey) {
         continue;
@@ -890,18 +896,18 @@ function dedupeNormalizedResults(results) {
     }
   }
 
-  const survivorKeys = new Set(
-    [...bestByDuplicateKey.values()].map((item) => itemRankKey(item))
-  );
+  const survivors = dedupeOffers([...bestByDuplicateKey.values()]);
+  const survivorItems = new Set(survivors.map(item => original.get(item)));
   const dedupedResults = results.map((result) => {
     if (!result.ok) {
       return result;
     }
 
-    const items = result.items.filter((item) => survivorKeys.has(itemRankKey({ ...item, site: result.site })));
+    const items = result.items.filter(item => survivorItems.has(item));
     return {
       ...result,
       includedItemCount: items.length,
+      lowest: items.filter(item => item.priceRon > 0 && !item.priceUnit).sort((a, b) => a.priceRon - b.priceRon)[0] || null,
       itemCount: items.length,
       items
     };
@@ -1047,30 +1053,31 @@ function isBlockedMarketplaceResult(result) {
 // Collection uses the same eligibility rules as final aggregation, while
 // retaining secondary matches for the accessory/repair sections.
 export function classifyCollectedListing(item, query) {
-  return createCollectedClassifier(query)(item);
+  return classifyCollected(item, createListingClassifier(query));
 }
 
-function createCollectedClassifier(query) {
-  const classify = createListingClassifier(query);
-  return item => {
-    const normalized = normalizeListing(item);
-    return classify({ ...normalized, marketType: classifyMarketSegment(normalized), offerKind: classifyOfferKind(normalized) });
-  };
+function classifyCollected(item, classify) {
+  const normalized = normalizeListing(item);
+  return classify({ ...normalized, marketType: classifyMarketSegment(normalized), offerKind: classifyOfferKind(normalized) });
 }
 
-export function isCollectionCandidate(item, query, condition = "any", allowAdult = false) {
-  return createCollectionPredicate(query, condition, allowAdult)(item);
+function permittedListing(item, allowAdult) {
+  const text = JSON.stringify(item);
+  return !isPornographicQuery(text) && (allowAdult || !isAdultProductQuery(text));
 }
 
 export function createCollectionPredicate(query, condition = "any", allowAdult = false) {
-  const classify = createCollectedClassifier(query);
+  const classify = createListingClassifier(query);
   return item => {
-    const text = JSON.stringify(item);
-    if (isPornographicQuery(text) || (!allowAdult && isAdultProductQuery(text))) return false;
-    const classified = classify(item);
+    if (!permittedListing(item, allowAdult)) return false;
+    const classified = classifyCollected(item, classify);
     return classified.isRecommendedCandidate &&
       (matchesCondition(classified, condition) || (condition === "used" && isNewProductSource(classified)));
   };
+}
+
+export function isCollectionCandidate(item, query, condition, allowAdult) {
+  return createCollectionPredicate(query, condition, allowAdult)(item);
 }
 
 export function aggregateMarketplaceResults(results, { condition = "any", maxPriceRon, creditBudget = null, creditsUsed = null, viewerLocation = null, requesterLocation = "", allowAdult = false } = {}) {
@@ -1086,10 +1093,17 @@ export function aggregateMarketplaceResults(results, { condition = "any", maxPri
       : result.itemCount ?? result.items.length;
     const matchedItemCount = result.itemCount ?? result.items.length;
     const queryMismatchItemCount = Math.max(0, parsedItemCount - matchedItemCount);
+    const classify = createListingClassifier(result.query);
     const classifiedItems = sortItemsByFreshness(
       result.items
-        .filter((item) => !isPornographicQuery(JSON.stringify(item)) && (allowAdult || !isAdultProductQuery(JSON.stringify(item))))
-        .map(createCollectedClassifier(result.query))
+        .filter((item) => permittedListing(item, allowAdult))
+        .map(item => {
+          if (result.provider !== "feed" || !item.matchedCatalogCode || item.matchedCatalogCode !== result.query)
+            return classifyCollected(item, classify);
+          // A verified feed identifier may not be printed in the marketing title.
+          const evidence = { ...item, title: item.title + " " + item.matchedCatalogCode };
+          return { ...classifyCollected(evidence, classify), title: item.title };
+        })
         .filter((item) => matchesCondition(item, condition) || (condition === "used" && isNewProductSource(item)))
     );
     const {
@@ -1140,7 +1154,7 @@ export function aggregateMarketplaceResults(results, { condition = "any", maxPri
       site: result.site
     })));
   const usedPricedItems = allPricedItems.filter((item) => item.offerKind === "used");
-  const newPricedItems = allPricedItems.filter((item) => item.offerKind === "new");
+  const newPricedItems = allPricedItems.filter((item) => item.offerKind === "new" && !item.priceUnit);
   const mixedPricedItems = allPricedItems.filter((item) => item.offerKind === "mixed");
 
   const averagePriceRon = allPricedItems.length
@@ -1327,7 +1341,7 @@ export function aggregateMarketplaceResults(results, { condition = "any", maxPri
     item.isComparableNewBenchmark = isNewProductSource(item) && productCondition(item.condition) === "new" && comparableRetailOffer(bestUsedOffer, item);
   }
   const bestNewBenchmark = rankedCandidates
-    .filter((item) => isNewProductSource(item) && Number.isFinite(item.priceRon) && item.priceRon > 0)
+    .filter((item) => !item.priceUnit && isNewProductSource(item) && Number.isFinite(item.priceRon) && item.priceRon > 0)
     .sort((a, b) => {
       const aHasSevereRisk = a.riskFlags?.some((flag) => flag.severity === "bad") ? 1 : 0;
       const bHasSevereRisk = b.riskFlags?.some((flag) => flag.severity === "bad") ? 1 : 0;

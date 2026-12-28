@@ -642,7 +642,7 @@ test("separates used price intelligence from new retail benchmarks", () => {
   assert.equal(aggregated.summary.bestNewBenchmark.sourceType, "price_aggregator");
 });
 
-test("dedupes equivalent new benchmark products across retail sources", () => {
+test("dedupes equivalent anonymous benchmarks and retains competing direct merchants", () => {
   const query = "iphone 15";
   const aggregated = aggregateMarketplaceResults([
     makeResult("price.ro", query, [
@@ -656,8 +656,8 @@ test("dedupes equivalent new benchmark products across retail sources", () => {
     ])
   ]);
 
-  assert.equal(aggregated.summary.totalListings, 1);
-  assert.equal(aggregated.summary.duplicateListings, 2);
+  assert.equal(aggregated.summary.totalListings, 2);
+  assert.equal(aggregated.summary.duplicateListings, 1);
   assert.equal(aggregated.summary.bestNewBenchmark.url, "https://shopmania.ro/a");
   assert.equal(aggregated.summary.priceIntelligence.newLowestRon, 3200);
 });

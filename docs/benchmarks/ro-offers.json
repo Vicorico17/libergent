@@ -1,0 +1,2284 @@
+{
+  "a2t.ro": {
+    "observedAt": "2026-12-28T17:24:37.322Z",
+    "checks": [
+      {
+        "query": "camera hikvision",
+        "routed": true,
+        "raw": 40,
+        "offers": 9,
+        "unitQuotes": 0,
+        "explicitStock": 9,
+        "ms": 1000,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "camera supraveghere",
+        "routed": true,
+        "raw": 40,
+        "offers": 27,
+        "unitQuotes": 0,
+        "explicitStock": 27,
+        "ms": 855,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "altex.ro": {
+    "observedAt": "2026-12-28T17:25:47.096Z",
+    "checks": [
+      {
+        "query": "iphone 16",
+        "routed": true,
+        "raw": 17,
+        "offers": 1,
+        "unitQuotes": 0,
+        "explicitStock": 1,
+        "ms": 508,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "samsung galaxy s26",
+        "routed": true,
+        "raw": 46,
+        "offers": 2,
+        "unitQuotes": 0,
+        "explicitStock": 2,
+        "ms": 293,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "ambient.ro": {
+    "observedAt": "2026-12-28T16:00:27.160Z",
+    "checks": [
+      {
+        "query": "gresie",
+        "routed": true,
+        "raw": 48,
+        "offers": 0,
+        "unitQuotes": 29,
+        "explicitStock": 0,
+        "ms": 678,
+        "state": "quote",
+        "routedAtCheck": true
+      },
+      {
+        "query": "faianta",
+        "routed": true,
+        "raw": 48,
+        "offers": 0,
+        "unitQuotes": 28,
+        "explicitStock": 0,
+        "ms": 571,
+        "state": "quote",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "animax.ro": {
+    "observedAt": "2026-12-28T16:00:21.878Z",
+    "checks": [
+      {
+        "query": "hrana caine",
+        "routed": true,
+        "raw": 34,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1235,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "hrana pisici",
+        "routed": true,
+        "raw": 31,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 483,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "anuntul.ro": {
+    "observedAt": "2026-12-28T16:03:05.785Z",
+    "checks": [
+      {
+        "query": "iphone 15 pro max",
+        "routed": true,
+        "raw": 50,
+        "offers": 2,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 634,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "iphone 15 pro max 256gb",
+        "routed": true,
+        "raw": 50,
+        "offers": 1,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 610,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "autohut.ro": {
+    "observedAt": "2026-12-28T16:00:30.533Z",
+    "checks": [
+      {
+        "query": "anvelope 205 55 r16",
+        "routed": true,
+        "state": "unavailable",
+        "ms": 41,
+        "routedAtCheck": false
+      },
+      {
+        "query": "anvelope 195 65 r15",
+        "routed": true,
+        "state": "rate_limited",
+        "ms": 1,
+        "routedAtCheck": false
+      }
+    ]
+  },
+  "automag.ro": {
+    "observedAt": "2026-12-28T17:24:12.653Z",
+    "checks": [
+      {
+        "query": "aditiv ulei motor",
+        "routed": true,
+        "raw": 10,
+        "offers": 6,
+        "unitQuotes": 0,
+        "explicitStock": 6,
+        "ms": 653,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "antigel",
+        "routed": true,
+        "raw": 10,
+        "offers": 4,
+        "unitQuotes": 0,
+        "explicitStock": 4,
+        "ms": 423,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "autovit.ro": {
+    "observedAt": "2026-12-28T16:00:04.053Z",
+    "checks": [
+      {
+        "query": "bmw x5",
+        "routed": true,
+        "raw": 64,
+        "offers": 28,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1352,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "dacia duster",
+        "routed": true,
+        "raw": 64,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1220,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "bebetei.ro": {
+    "observedAt": "2026-12-28T17:25:13.018Z",
+    "checks": [
+      {
+        "query": "carucior sport",
+        "routed": true,
+        "raw": 43,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 812,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "scaun auto",
+        "routed": true,
+        "raw": 6,
+        "offers": 6,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 537,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "bonami.ro": {
+    "observedAt": "2026-12-28T16:00:26.225Z",
+    "checks": [
+      {
+        "query": "canapea extensibila",
+        "routed": true,
+        "raw": 23,
+        "offers": 4,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 856,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "masa dining",
+        "routed": true,
+        "raw": 8,
+        "offers": 8,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 495,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "bookzone.ro": {
+    "observedAt": "2026-12-28T16:03:09.214Z",
+    "checks": [
+      {
+        "query": "harry potter",
+        "routed": true,
+        "raw": 22,
+        "offers": 2,
+        "unitQuotes": 0,
+        "explicitStock": 2,
+        "ms": 44,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "dune",
+        "routed": true,
+        "raw": 8,
+        "offers": 5,
+        "unitQuotes": 0,
+        "explicitStock": 5,
+        "ms": 157,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "bricodepot.ro": {
+    "observedAt": "2026-12-28T17:26:47.463Z",
+    "checks": [
+      {
+        "query": "bosch gsb",
+        "routed": true,
+        "raw": 20,
+        "offers": 4,
+        "unitQuotes": 0,
+        "explicitStock": 4,
+        "ms": 316,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "bormasina bosch",
+        "routed": true,
+        "raw": 20,
+        "offers": 9,
+        "unitQuotes": 0,
+        "explicitStock": 9,
+        "ms": 202,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "buzzsneakers.ro": {
+    "observedAt": "2026-12-28T16:00:24.739Z",
+    "checks": [
+      {
+        "query": "adidas samba",
+        "routed": true,
+        "raw": 15,
+        "offers": 4,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1030,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "nike air force",
+        "routed": true,
+        "raw": 19,
+        "offers": 9,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 402,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "ccc.eu": {
+    "observedAt": "2026-12-28T17:28:24.794Z",
+    "checks": [
+      {
+        "query": "adidas",
+        "routed": true,
+        "raw": 23,
+        "offers": 23,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1367,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "puma",
+        "routed": true,
+        "raw": 25,
+        "offers": 25,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1406,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "cel.ro": {
+    "observedAt": "2026-12-28T16:00:13.085Z",
+    "checks": [
+      {
+        "query": "ssd samsung 1tb",
+        "routed": true,
+        "raw": 60,
+        "offers": 13,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 565,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "laptop lenovo",
+        "routed": true,
+        "raw": 60,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 616,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "deichmann.com": {
+    "observedAt": "2026-12-28T17:28:22.966Z",
+    "checks": [
+      {
+        "query": "adidas",
+        "routed": true,
+        "raw": 24,
+        "offers": 15,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 465,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "nike",
+        "routed": true,
+        "raw": 24,
+        "offers": 21,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 473,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "dormeo.ro": {
+    "observedAt": "2026-12-28T16:03:08.607Z",
+    "checks": [
+      {
+        "query": "saltea",
+        "routed": true,
+        "raw": 20,
+        "offers": 16,
+        "unitQuotes": 0,
+        "explicitStock": 16,
+        "ms": 342,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "perna",
+        "routed": true,
+        "raw": 20,
+        "offers": 18,
+        "unitQuotes": 0,
+        "explicitStock": 18,
+        "ms": 191,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "electronic-star.ro": {
+    "observedAt": "2026-12-28T16:00:41.269Z",
+    "checks": [
+      {
+        "query": "boxe active",
+        "routed": true,
+        "raw": 19,
+        "offers": 4,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 2441,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "microfon",
+        "routed": true,
+        "raw": 20,
+        "offers": 11,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 3005,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "elefant.ro": {
+    "observedAt": "2026-12-28T17:25:12.627Z",
+    "checks": [
+      {
+        "query": "harry potter",
+        "routed": true,
+        "state": "unavailable",
+        "ms": 39,
+        "routedAtCheck": true
+      },
+      {
+        "query": "dune",
+        "routed": true,
+        "state": "rate_limited",
+        "ms": 1,
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "emag.ro": {
+    "observedAt": "2026-12-28T16:00:12.009Z",
+    "checks": [
+      {
+        "query": "iphone 15 pro",
+        "routed": true,
+        "raw": 60,
+        "offers": 2,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 921,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "samsung galaxy s24",
+        "routed": true,
+        "raw": 60,
+        "offers": 3,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1161,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "epantofi.ro": {
+    "observedAt": "2026-12-28T16:00:13.818Z",
+    "checks": [
+      {
+        "query": "adidas samba",
+        "routed": true,
+        "raw": 72,
+        "offers": 29,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 940,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "nike air force",
+        "routed": true,
+        "raw": 72,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 869,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "epetshop.ro": {
+    "observedAt": "2026-12-28T16:00:36.668Z",
+    "checks": [
+      {
+        "query": "hrana caine",
+        "routed": true,
+        "raw": 33,
+        "offers": 24,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 2312,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "hrana pisici",
+        "routed": true,
+        "raw": 33,
+        "offers": 24,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1534,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "epiesa.ro": {
+    "observedAt": "2026-12-28T16:00:19.475Z",
+    "checks": [
+      {
+        "query": "filtru ulei",
+        "routed": true,
+        "state": "unavailable",
+        "ms": 30,
+        "routedAtCheck": false
+      },
+      {
+        "query": "placute frana",
+        "routed": true,
+        "state": "rate_limited",
+        "ms": 0,
+        "routedAtCheck": false
+      }
+    ]
+  },
+  "epretz.ro": {
+    "observedAt": "2026-12-28T17:25:46.771Z",
+    "checks": [
+      {
+        "query": "iphone 15",
+        "routed": true,
+        "raw": 28,
+        "offers": 13,
+        "unitQuotes": 0,
+        "explicitStock": 13,
+        "ms": 265,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "samsung galaxy s24",
+        "routed": true,
+        "raw": 28,
+        "offers": 9,
+        "unitQuotes": 0,
+        "explicitStock": 9,
+        "ms": 159,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "esteto.ro": {
+    "observedAt": "2026-12-28T16:03:09.013Z",
+    "checks": [
+      {
+        "query": "parfum dama",
+        "routed": true,
+        "raw": 112,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 209,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "sampon",
+        "routed": true,
+        "raw": 100,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 196,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "evomag.ro": {
+    "observedAt": "2026-12-28T17:25:46.538Z",
+    "checks": [
+      {
+        "query": "iphone 15 pro",
+        "routed": true,
+        "raw": 1,
+        "offers": 1,
+        "unitQuotes": 0,
+        "explicitStock": 1,
+        "ms": 170,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "samsung galaxy s26",
+        "routed": true,
+        "raw": 13,
+        "offers": 2,
+        "unitQuotes": 0,
+        "explicitStock": 2,
+        "ms": 79,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "f64.ro": {
+    "observedAt": "2026-12-28T17:29:17.677Z",
+    "checks": [
+      {
+        "query": "sony a7",
+        "routed": true,
+        "raw": 12,
+        "offers": 10,
+        "unitQuotes": 0,
+        "explicitStock": 10,
+        "ms": 1025,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "canon eos r6",
+        "routed": true,
+        "raw": 12,
+        "offers": 4,
+        "unitQuotes": 0,
+        "explicitStock": 4,
+        "ms": 755,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "fashiondays.ro": {
+    "observedAt": "2026-12-28T16:00:13.283Z",
+    "checks": [
+      {
+        "query": "adidas samba",
+        "routed": true,
+        "raw": 90,
+        "offers": 29,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 629,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "nike air force",
+        "routed": true,
+        "raw": 90,
+        "offers": 20,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 635,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "flip.ro": {
+    "observedAt": "2026-12-28T16:03:06.358Z",
+    "checks": [
+      {
+        "query": "iphone 15 pro",
+        "routed": true,
+        "raw": 32,
+        "offers": 13,
+        "unitQuotes": 0,
+        "explicitStock": 13,
+        "ms": 784,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "samsung galaxy s24",
+        "routed": true,
+        "raw": 32,
+        "offers": 11,
+        "unitQuotes": 0,
+        "explicitStock": 11,
+        "ms": 1040,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "footshop.ro": {
+    "observedAt": "2026-12-28T16:00:25.158Z",
+    "checks": [
+      {
+        "query": "adidas samba",
+        "routed": true,
+        "raw": 24,
+        "offers": 24,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 950,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "nike air force",
+        "routed": true,
+        "raw": 24,
+        "offers": 24,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 919,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "forit.ro": {
+    "observedAt": "2026-12-28T16:00:19.445Z",
+    "checks": [
+      {
+        "query": "ssd samsung 1tb",
+        "routed": true,
+        "raw": 13,
+        "offers": 13,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 571,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "ssd kingston 1tb",
+        "routed": true,
+        "raw": 8,
+        "offers": 8,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 319,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "gymbeam.ro": {
+    "observedAt": "2026-12-28T16:00:29.066Z",
+    "checks": [
+      {
+        "query": "whey",
+        "routed": true,
+        "raw": 22,
+        "offers": 16,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 995,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "creatina",
+        "routed": true,
+        "raw": 20,
+        "offers": 16,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 848,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "hopeamanet.ro": {
+    "observedAt": "2026-12-28T15:59:58.931Z",
+    "checks": [
+      {
+        "query": "iphone 15 pro max",
+        "routed": true,
+        "raw": 24,
+        "offers": 1,
+        "unitQuotes": 0,
+        "explicitStock": 1,
+        "ms": 416,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "iphone 14",
+        "routed": true,
+        "raw": 24,
+        "offers": 1,
+        "unitQuotes": 0,
+        "explicitStock": 1,
+        "ms": 206,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "hornbach.ro": {
+    "observedAt": "2026-12-28T16:00:15.962Z",
+    "checks": [
+      {
+        "query": "bormasina bosch",
+        "routed": true,
+        "raw": 17,
+        "offers": 7,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 827,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "surubelnita bosch",
+        "routed": true,
+        "raw": 3,
+        "offers": 1,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 524,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "ikea.com": {
+    "observedAt": "2026-12-28T16:03:06.912Z",
+    "checks": [
+      {
+        "query": "canapea extensibila",
+        "routed": true,
+        "raw": 24,
+        "offers": 18,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 285,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "noptiera",
+        "routed": true,
+        "raw": 24,
+        "offers": 16,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 269,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "interlink.ro": {
+    "observedAt": "2026-12-28T16:00:01.772Z",
+    "checks": [
+      {
+        "query": "thinkpad",
+        "routed": true,
+        "raw": 18,
+        "offers": 14,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1068,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "latitude",
+        "routed": true,
+        "raw": 40,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1525,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "istoric-preturi.info": {
+    "observedAt": "2026-12-28T16:00:01.143Z",
+    "checks": [
+      {
+        "query": "iphone 16 128gb",
+        "routed": true,
+        "raw": 100,
+        "offers": 2,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1125,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "samsung galaxy s24 128gb",
+        "routed": true,
+        "raw": 100,
+        "offers": 1,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1086,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "it-sh.ro": {
+    "observedAt": "2026-12-28T17:30:48.974Z",
+    "checks": [
+      {
+        "query": "thinkpad",
+        "routed": true,
+        "raw": 28,
+        "offers": 11,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 773,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "latitude",
+        "routed": true,
+        "raw": 28,
+        "offers": 6,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 683,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "itgalaxy.ro": {
+    "observedAt": "2026-12-28T16:00:32.822Z",
+    "checks": [
+      {
+        "query": "lenovo v15",
+        "routed": true,
+        "raw": 34,
+        "offers": 12,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1808,
+        "state": "priced",
+        "routedAtCheck": false
+      },
+      {
+        "query": "iphone 15 512gb",
+        "routed": true,
+        "raw": 33,
+        "offers": 0,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 819,
+        "state": "unmatched",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "jdsports.ro": {
+    "observedAt": "2026-12-28T17:28:23.176Z",
+    "checks": [
+      {
+        "query": "adidas samba",
+        "routed": true,
+        "raw": 39,
+        "offers": 23,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 846,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "nike air force",
+        "routed": true,
+        "raw": 54,
+        "offers": 23,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 300,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "jysk.ro": {
+    "observedAt": "2026-12-28T17:25:12.351Z",
+    "checks": [
+      {
+        "query": "canapea extensibila",
+        "routed": true,
+        "raw": 26,
+        "offers": 15,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 430,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "perna",
+        "routed": true,
+        "raw": 57,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 255,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "klap.ro": {
+    "observedAt": "2026-12-28T16:03:10.390Z",
+    "checks": [
+      {
+        "query": "iphone 15 pro 128gb",
+        "routed": true,
+        "raw": 2,
+        "offers": 2,
+        "unitQuotes": 0,
+        "explicitStock": 2,
+        "ms": 2992,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "iphone 15 pro 256gb",
+        "routed": true,
+        "raw": 7,
+        "offers": 1,
+        "unitQuotes": 0,
+        "explicitStock": 1,
+        "ms": 2859,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "kondela.ro": {
+    "observedAt": "2026-12-28T16:00:31.159Z",
+    "checks": [
+      {
+        "query": "canapea extensibila",
+        "routed": true,
+        "raw": 61,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1647,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "masa dining",
+        "routed": true,
+        "raw": 61,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 4074,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "lajumate.ro": {
+    "observedAt": "2026-12-28T17:24:37.030Z",
+    "checks": [
+      {
+        "query": "iphone 13",
+        "routed": true,
+        "raw": 9,
+        "offers": 3,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 850,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "playstation 5",
+        "routed": true,
+        "raw": 15,
+        "offers": 4,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 751,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "librarie.net": {
+    "observedAt": "2026-12-28T16:00:36.046Z",
+    "checks": [
+      {
+        "query": "harry potter",
+        "routed": true,
+        "raw": 30,
+        "offers": 28,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1227,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "dune",
+        "routed": true,
+        "raw": 30,
+        "offers": 28,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 298,
+        "state": "priced",
+        "routedAtCheck": false
+      }
+    ]
+  },
+  "libris.ro": {
+    "observedAt": "2026-12-28T16:00:18.555Z",
+    "checks": [
+      {
+        "query": "harry potter",
+        "routed": true,
+        "raw": 16,
+        "offers": 12,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 991,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "dune",
+        "routed": true,
+        "raw": 12,
+        "offers": 12,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 244,
+        "state": "priced",
+        "routedAtCheck": false
+      }
+    ]
+  },
+  "makeup.ro": {
+    "observedAt": "2026-12-28T17:30:49.349Z",
+    "checks": [
+      {
+        "query": "parfum dama",
+        "routed": true,
+        "raw": 51,
+        "offers": 4,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1141,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "parfum barbati",
+        "routed": true,
+        "raw": 51,
+        "offers": 5,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 429,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "mcmusic.ro": {
+    "observedAt": "2026-12-28T16:00:20.231Z",
+    "checks": [
+      {
+        "query": "chitara electrica",
+        "routed": true,
+        "raw": 30,
+        "offers": 19,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 2194,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "pian digital",
+        "routed": true,
+        "raw": 30,
+        "offers": 24,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 830,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "mediagalaxy.ro": {
+    "observedAt": "2026-12-28T17:26:03.278Z",
+    "checks": [
+      {
+        "query": "iphone 16",
+        "routed": true,
+        "raw": 20,
+        "offers": 1,
+        "unitQuotes": 0,
+        "explicitStock": 1,
+        "ms": 383,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "samsung galaxy s26",
+        "routed": true,
+        "raw": 20,
+        "offers": 2,
+        "unitQuotes": 0,
+        "explicitStock": 2,
+        "ms": 151,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "mezoni.ro": {
+    "observedAt": "2026-12-28T17:28:23.486Z",
+    "checks": [
+      {
+        "query": "canapea extensibila",
+        "routed": true,
+        "raw": 16,
+        "offers": 8,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 283,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "noptiera",
+        "routed": true,
+        "raw": 24,
+        "offers": 24,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 236,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "miculmester.ro": {
+    "observedAt": "2026-12-28T16:00:27.223Z",
+    "checks": [
+      {
+        "query": "agrotextil",
+        "routed": true,
+        "raw": 40,
+        "offers": 11,
+        "unitQuotes": 0,
+        "explicitStock": 11,
+        "ms": 537,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "folie antiburuieni",
+        "routed": true,
+        "raw": 40,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 30,
+        "ms": 460,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "mobexpert.ro": {
+    "observedAt": "2026-12-28T17:31:12.567Z",
+    "checks": [
+      {
+        "query": "canapea extensibila",
+        "routed": true,
+        "raw": 24,
+        "offers": 13,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 466,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "masa dining",
+        "routed": true,
+        "raw": 24,
+        "offers": 21,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 364,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "modivo.ro": {
+    "observedAt": "2026-12-28T16:00:15.626Z",
+    "checks": [
+      {
+        "query": "adidas samba",
+        "routed": true,
+        "raw": 72,
+        "offers": 29,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1076,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "nike air force",
+        "routed": true,
+        "raw": 48,
+        "offers": 16,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1266,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "modlet.ro": {
+    "observedAt": "2026-12-28T16:00:25.911Z",
+    "checks": [
+      {
+        "query": "pantofi sport dama",
+        "routed": true,
+        "raw": 71,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 618,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "sandale dama",
+        "routed": true,
+        "raw": 99,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 554,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "nemira.ro": {
+    "observedAt": "2026-12-28T16:00:35.156Z",
+    "checks": [
+      {
+        "query": "dune",
+        "routed": true,
+        "raw": 12,
+        "offers": 12,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 401,
+        "state": "priced",
+        "routedAtCheck": false
+      },
+      {
+        "query": "jocurile foamei",
+        "routed": true,
+        "raw": 6,
+        "offers": 6,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 812,
+        "state": "priced",
+        "routedAtCheck": false
+      }
+    ]
+  },
+  "nichiduta.ro": {
+    "observedAt": "2026-12-28T16:00:22.181Z",
+    "checks": [
+      {
+        "query": "carucior sport",
+        "routed": true,
+        "raw": 60,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 305,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "scaun auto",
+        "routed": true,
+        "raw": 60,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 196,
+        "state": "priced",
+        "routedAtCheck": false
+      }
+    ]
+  },
+  "olx.ro": {
+    "observedAt": "2026-12-28T16:00:11.904Z",
+    "checks": [
+      {
+        "query": "iphone 15 pro",
+        "routed": true,
+        "raw": 52,
+        "offers": 6,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 6869,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "samsung galaxy s24",
+        "routed": true,
+        "raw": 50,
+        "offers": 6,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 3263,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "pchouse.ro": {
+    "observedAt": "2026-12-28T16:00:03.426Z",
+    "checks": [
+      {
+        "query": "thinkpad",
+        "routed": true,
+        "raw": 15,
+        "offers": 15,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1135,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "latitude",
+        "routed": true,
+        "raw": 18,
+        "offers": 18,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1148,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "petguru.ro": {
+    "observedAt": "2026-12-28T16:00:34.521Z",
+    "checks": [
+      {
+        "query": "hrana caine",
+        "routed": true,
+        "raw": 23,
+        "offers": 13,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 439,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "hrana pisici",
+        "routed": true,
+        "raw": 22,
+        "offers": 11,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 409,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "petmart.ro": {
+    "observedAt": "2026-12-28T17:31:12.135Z",
+    "checks": [
+      {
+        "query": "hrana caine",
+        "routed": true,
+        "raw": 25,
+        "offers": 3,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 234,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "hrana pisici",
+        "routed": true,
+        "raw": 25,
+        "offers": 22,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 158,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "petmax.ro": {
+    "observedAt": "2026-12-28T16:00:23.289Z",
+    "checks": [
+      {
+        "query": "hrana caine",
+        "routed": true,
+        "raw": 34,
+        "offers": 24,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1762,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "hrana pisici",
+        "routed": true,
+        "raw": 34,
+        "offers": 24,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 2052,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "photosetup.ro": {
+    "observedAt": "2026-12-28T16:00:17.207Z",
+    "checks": [
+      {
+        "query": "sony a7",
+        "routed": true,
+        "raw": 16,
+        "offers": 9,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 745,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "canon eos",
+        "routed": true,
+        "raw": 16,
+        "offers": 15,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 835,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "playbike.ro": {
+    "observedAt": "2026-12-28T16:00:30.491Z",
+    "checks": [
+      {
+        "query": "bicicleta mtb",
+        "routed": true,
+        "raw": 48,
+        "offers": 5,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 273,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "bicicleta cross",
+        "routed": true,
+        "raw": 48,
+        "offers": 0,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 239,
+        "state": "unmatched",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "pravaliacucarti.ro": {
+    "observedAt": "2026-12-28T16:00:35.823Z",
+    "checks": [
+      {
+        "query": "harry potter",
+        "routed": true,
+        "raw": 36,
+        "offers": 18,
+        "unitQuotes": 0,
+        "explicitStock": 18,
+        "ms": 384,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "dune",
+        "routed": true,
+        "raw": 20,
+        "offers": 3,
+        "unitQuotes": 0,
+        "explicitStock": 3,
+        "ms": 283,
+        "state": "priced",
+        "routedAtCheck": false
+      }
+    ]
+  },
+  "pretzi.ro": {
+    "observedAt": "2026-12-28T17:25:47.279Z",
+    "checks": [
+      {
+        "query": "iphone 15 128gb",
+        "routed": true,
+        "raw": 22,
+        "offers": 4,
+        "unitQuotes": 0,
+        "explicitStock": 4,
+        "ms": 463,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "samsung galaxy s24 128gb",
+        "routed": true,
+        "raw": 24,
+        "offers": 9,
+        "unitQuotes": 0,
+        "explicitStock": 9,
+        "ms": 278,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "pricehunter.ro": {
+    "observedAt": "2026-12-28T15:59:59.839Z",
+    "checks": [
+      {
+        "query": "televizor samsung",
+        "routed": true,
+        "raw": 24,
+        "offers": 17,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1335,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "bosch",
+        "routed": true,
+        "raw": 24,
+        "offers": 17,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 195,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "publi24.ro": {
+    "observedAt": "2026-12-28T16:00:08.515Z",
+    "checks": [
+      {
+        "query": "iphone 15 pro",
+        "routed": true,
+        "state": "unavailable",
+        "ms": 19,
+        "routedAtCheck": true
+      },
+      {
+        "query": "samsung galaxy s24",
+        "routed": true,
+        "state": "rate_limited",
+        "ms": 0,
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "redgoblin.ro": {
+    "observedAt": "2026-12-28T16:00:24.159Z",
+    "checks": [
+      {
+        "query": "joc de societate",
+        "routed": true,
+        "raw": 24,
+        "offers": 15,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1629,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "lego",
+        "routed": true,
+        "raw": 24,
+        "offers": 24,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 348,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "regatuljocurilor.ro": {
+    "observedAt": "2026-12-28T16:03:10.941Z",
+    "checks": [
+      {
+        "query": "catan",
+        "routed": true,
+        "raw": 20,
+        "offers": 2,
+        "unitQuotes": 0,
+        "explicitStock": 2,
+        "ms": 1277,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "puzzle",
+        "routed": true,
+        "raw": 20,
+        "offers": 7,
+        "unitQuotes": 0,
+        "explicitStock": 7,
+        "ms": 2752,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "scule.ro": {
+    "observedAt": "2026-12-28T17:26:50.200Z",
+    "checks": [
+      {
+        "query": "bormasina bosch",
+        "routed": true,
+        "raw": 22,
+        "offers": 21,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1832,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "bosch gsb",
+        "routed": true,
+        "raw": 30,
+        "offers": 8,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1418,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "senia.ro": {
+    "observedAt": "2026-12-28T16:00:38.302Z",
+    "checks": [
+      {
+        "query": "chitara electrica",
+        "routed": true,
+        "raw": 13,
+        "offers": 2,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1037,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "pian digital",
+        "routed": true,
+        "raw": 13,
+        "offers": 11,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1219,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "shopmania.ro": {
+    "observedAt": "2026-12-28T16:00:10.427Z",
+    "checks": [
+      {
+        "query": "iphone 15 pro",
+        "routed": true,
+        "raw": 40,
+        "offers": 1,
+        "unitQuotes": 0,
+        "explicitStock": 1,
+        "ms": 599,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "samsung galaxy s24",
+        "routed": true,
+        "raw": 40,
+        "offers": 2,
+        "unitQuotes": 0,
+        "explicitStock": 2,
+        "ms": 434,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "sizeer.ro": {
+    "observedAt": "2026-12-28T17:25:12.586Z",
+    "checks": [
+      {
+        "query": "adidas samba",
+        "routed": true,
+        "raw": 9,
+        "offers": 6,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 521,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "nike air force",
+        "routed": true,
+        "raw": 24,
+        "offers": 23,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 407,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "sneakerindustry.ro": {
+    "observedAt": "2026-12-28T16:00:24.874Z",
+    "checks": [
+      {
+        "query": "adidas samba",
+        "routed": true,
+        "raw": 12,
+        "offers": 1,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 356,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "nike air force",
+        "routed": true,
+        "raw": 19,
+        "offers": 4,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 358,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "soundcreation.ro": {
+    "observedAt": "2026-12-28T16:03:08.073Z",
+    "checks": [
+      {
+        "query": "chitara electrica",
+        "routed": true,
+        "raw": 150,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 30,
+        "ms": 633,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "pian digital",
+        "routed": true,
+        "raw": 150,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 30,
+        "ms": 761,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "sportano.ro": {
+    "observedAt": "2026-12-28T17:25:12.923Z",
+    "checks": [
+      {
+        "query": "bicicleta mtb",
+        "routed": true,
+        "raw": 47,
+        "offers": 1,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 382,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "minge fotbal",
+        "routed": true,
+        "raw": 56,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 189,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "sportvision.ro": {
+    "observedAt": "2026-12-28T16:00:18.920Z",
+    "checks": [
+      {
+        "query": "adidas",
+        "routed": true,
+        "raw": 16,
+        "offers": 10,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1902,
+        "state": "priced",
+        "routedAtCheck": false
+      },
+      {
+        "query": "adidas running",
+        "routed": true,
+        "raw": 7,
+        "offers": 2,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1817,
+        "state": "priced",
+        "routedAtCheck": false
+      }
+    ]
+  },
+  "springfarma.com": {
+    "observedAt": "2026-12-28T16:00:33.673Z",
+    "checks": [
+      {
+        "query": "sampon",
+        "routed": true,
+        "raw": 6,
+        "offers": 3,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 213,
+        "state": "priced",
+        "routedAtCheck": false
+      },
+      {
+        "query": "parfum barbati",
+        "routed": true,
+        "raw": 1,
+        "offers": 0,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 2301,
+        "state": "unmatched",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "thehome.ro": {
+    "observedAt": "2026-12-28T16:00:21.680Z",
+    "checks": [
+      {
+        "query": "canapea extensibila",
+        "routed": true,
+        "raw": 24,
+        "offers": 24,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 1080,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "masa dining",
+        "routed": true,
+        "raw": 24,
+        "offers": 24,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 369,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "thomann.de": {
+    "observedAt": "2026-12-28T16:00:37.398Z",
+    "checks": [
+      {
+        "query": "yamaha p-45",
+        "routed": true,
+        "raw": 10,
+        "offers": 5,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 280,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "fender stratocaster",
+        "routed": true,
+        "raw": 50,
+        "offers": 3,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 450,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "totalconvert.ro": {
+    "observedAt": "2026-12-28T15:59:59.178Z",
+    "checks": [
+      {
+        "query": "iphone 15 pro max",
+        "routed": true,
+        "raw": 17,
+        "offers": 6,
+        "unitQuotes": 0,
+        "explicitStock": 6,
+        "ms": 472,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "iphone 14",
+        "routed": true,
+        "raw": 20,
+        "offers": 2,
+        "unitQuotes": 0,
+        "explicitStock": 2,
+        "ms": 402,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "vinted.ro": {
+    "observedAt": "2026-12-28T16:00:03.473Z",
+    "checks": [
+      {
+        "query": "iphone 15 pro",
+        "routed": true,
+        "state": "unavailable",
+        "ms": 46,
+        "routedAtCheck": true
+      },
+      {
+        "query": "samsung galaxy s24",
+        "routed": true,
+        "state": "rate_limited",
+        "ms": 1,
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "vreaupret.ro": {
+    "observedAt": "2026-12-28T17:30:48.656Z",
+    "checks": [
+      {
+        "query": "iphone 15 pro max",
+        "routed": true,
+        "raw": 24,
+        "offers": 4,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 180,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "samsung galaxy s24",
+        "routed": true,
+        "raw": 24,
+        "offers": 1,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 92,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "zalando.ro": {
+    "observedAt": "2026-12-28T16:00:14.610Z",
+    "checks": [
+      {
+        "query": "adidas samba",
+        "routed": true,
+        "raw": 24,
+        "offers": 24,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 909,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "nike air force",
+        "routed": true,
+        "raw": 24,
+        "offers": 23,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 616,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "zeedo.ro": {
+    "observedAt": "2026-12-28T16:03:10.785Z",
+    "checks": [
+      {
+        "query": "chitara electrica",
+        "routed": true,
+        "raw": 32,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 30,
+        "ms": 825,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "microfon",
+        "routed": true,
+        "raw": 32,
+        "offers": 26,
+        "unitQuotes": 0,
+        "explicitStock": 26,
+        "ms": 746,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  },
+  "zooplus.ro": {
+    "observedAt": "2026-12-28T16:00:20.160Z",
+    "checks": [
+      {
+        "query": "royal canin",
+        "routed": true,
+        "raw": 48,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 680,
+        "state": "priced",
+        "routedAtCheck": true
+      },
+      {
+        "query": "purina pro plan",
+        "routed": true,
+        "raw": 48,
+        "offers": 30,
+        "unitQuotes": 0,
+        "explicitStock": 0,
+        "ms": 560,
+        "state": "priced",
+        "routedAtCheck": true
+      }
+    ]
+  }
+}

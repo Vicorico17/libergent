@@ -4,16 +4,28 @@ import { runSearch } from './search.js';
 import { SITES } from './sites.js';
 import worker from './worker.js';
 
-test('MediaGalaxy uses its public catalog API and preserves marketplace seller and listing origin', async t => {
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
-    assert.equal(String(url), 'https://cerberus.mediagalaxy.ro/v2/catalog/search/iphone%2016?size=48');
-    assert.equal(options.headers.referer, 'https://mediagalaxy.ro/cauta/?q=iphone%2016');
-    return Response.json({ products: [{ name: 'Telefon Apple iPhone 16 128GB', sku: 'PHONE', url_key: 'iphone-16', price: 4499.99 }], meta: { total: 1 } });
+function gridCard(tag, name, path) {
+  return '<cx-altex-product-grid-item><a class="product-card-link" href="' + path + '">' +
+    '<h3 class="product-title">' + name + '</h3><div class="stock-status in-stock"> In stoc <!----></div>' +
+    '<cx-' + tag + '-product-price><div class="product-price-section" aria-label="Pret produs nou">' +
+    '<span class="lowest-installment-price">100 lei / luna</span><span class="old-price">5600 lei</span>' +
+    '<div class="current-price"><!----><span class="price-main"> 4.499 </span>' +
+    '<span class="price-decimal"> ,99&nbsp;lei </span></div></div></cx-' + tag + '-product-price></a>' +
+    '<button aria-label="Adauga in cos, ' + name + '"></button></cx-altex-product-grid-item>';
+}
+
+test('MediaGalaxy reads the current price from in-stock cards of the exact phone edition', async t => {
+  t.mock.method(globalThis, 'fetch', async url => {
+    assert.equal(String(url), 'https://mediagalaxy.ro/ro/cauta/iphone%2016');
+    const card = gridCard('altex', 'Telefon Apple iPhone 16 128GB', '/ro/iphone-16/p/PHONE');
+    return new Response(card + card.replace('/PHONE', '/SOLD').replace('in-stock', 'out-of-stock')
+      + card.replace('/PHONE', '/PRO').replace('16 128GB', '16 Pro 128GB'));
   });
   const r = await runSearch({ site: SITES['mediagalaxy.ro'], provider: 'direct', query: 'iphone 16', limit: 5, maxPages: 1 });
   assert.equal(r.eligibleItemCount, 1);
-  assert.equal(r.items[0].url, 'https://mediagalaxy.ro/iphone-16/cpd/PHONE/');
-  assert.equal(r.items[0].sellerType, 'MediaGalaxy');
+  assert.equal(r.items[0].url, 'https://mediagalaxy.ro/ro/iphone-16/p/PHONE');
+  assert.equal(r.items[0].priceRon, 4499.99);
+  assert.equal(r.items[0].availability, 'in_stock');
 });
 
 test('listing enrichment accepts the registered Romanian Thomann domain but rejects lookalikes', async t => {
@@ -31,13 +43,14 @@ test('listing enrichment accepts the registered Romanian Thomann domain but reje
 });
 
 test('Bricodepot follows the verified Bricostore migration for search and product URLs', async t => {
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
-    assert.equal(String(url), 'https://nix.bricostore.ro/v2/catalog/search/bormasina%20bosch?size=48');
-    assert.equal(options.headers.referer, 'https://bricostore.ro/cauta/?q=bormasina%20bosch');
-    return Response.json({ products: [{ name: 'Bormasina Bosch GSB 600', sku: 'DRILL', url_key: 'bormasina-bosch', price: 250 }] });
+  t.mock.method(globalThis, 'fetch', async url => {
+    assert.equal(String(url), 'https://bricostore.ro/ro/cauta/bormasina%20bosch');
+    const card = gridCard('bricodepot', 'Bormasina Bosch GSB 600', '/ro/scule/bormasina-bosch/p/DRILL');
+    return new Response(card + card.replace('/DRILL', '/UNIT').replace('99&nbsp;lei', '99&nbsp;lei / mp')
+      + card.replace('/DRILL', '/OPEN').replace('Pret produs nou', 'Pret resigilat'));
   });
   const r = await runSearch({ site: SITES['bricodepot.ro'], provider: 'direct', query: 'bormasina bosch', limit: 5, maxPages: 1 });
   assert.equal(r.eligibleItemCount, 1);
-  assert.equal(r.items[0].url, 'https://bricostore.ro/bormasina-bosch/cpd/DRILL/');
-  assert.equal(r.items[0].sellerType, 'Bricostore');
+  assert.equal(r.items[0].url, 'https://bricostore.ro/ro/scule/bormasina-bosch/p/DRILL');
+  assert.equal(r.items[0].priceRon, 4499.99);
 });

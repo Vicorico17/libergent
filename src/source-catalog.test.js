@@ -22,7 +22,7 @@ test("source catalog exposes fresh direct and production evidence without droppi
   }
   assert.equal(catalog.find(s => s.domain === "okazii.ro").status, "experimental");
   const jysk = catalog.find(s => s.domain === "jysk.ro");
-  assert.equal(jysk.directValidation.queriesWithAcceptedOffers, 0);
+  assert.equal(jysk.directValidation.queriesWithAcceptedOffers, 2);
   assert.ok(jysk.browserValidation.some(check => check.accepted > 0 && check.priceVerified && check.engine === "kitesurf"));
   for (const domain of ["ikea.com", "f64.ro", "bookzone.ro"]) {
     const source = catalog.find(s => s.domain === domain);

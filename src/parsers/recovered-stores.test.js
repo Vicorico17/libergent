@@ -16,7 +16,7 @@ test("Footshop reads the current price from its listing payload", () => {
   const result = parseFootshopHtml(html, 10);
   assert.deepEqual(result.items.map(({ price, url }) => [price, url]),
     [["390 RON", "https://www.footshop.ro/ro/sneakers/123-adidas-samba.html"]]);
-  assert.match(SITES["footshop.ro"].searchUrl("adidas samba"), /controller=search&search_query=adidas%20samba/);
+  assert.match(SITES["footshop.ro"].searchUrl("adidas samba"), /ro\/search\?search_query=adidas%20samba/);
 });
 
 test("Mobexpert converts Shopify cents and keeps the matching product handle", () => {

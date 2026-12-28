@@ -8,16 +8,16 @@ import { scrapeMarkdownWithFirecrawl, scrapeWithFirecrawl } from "./providers/fi
 import { parseOlxMarkdown } from "./parsers/olx.js";
 import { parseVintedMarkdown } from "./parsers/vinted.js";
 import { extractNichidutaCards, parseNichidutaPrices } from "./parsers/nichiduta.js";
-import { parseAltexSearchJson } from "./parsers/retail.js";
+import { parseAltexSearchJson, shopManiaBenchmark } from "./parsers/retail.js";
 import { parseSiteHtml } from "./site-html-parser.js";
-import { getQueryBrandTerms } from "./relevance.js";
+import { getQueryBrandTerms, petForms, conflictsWithPetSpecies } from "./relevance.js";
 import { buildAbortSignal } from "./abort.js";
 import { normalizeCapacityTerms, normalizeMarketplaceQuery, normalizeModelTerms } from "./query-normalization.js";
 import { normalizeSearchProvider } from "./provider-options.js";
 
 const DESKTOP_BROWSER_USER_AGENT = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
 const MOBILE_BROWSER_USER_AGENT = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
-const VINTED_DIRECT_HTML_CACHE_SECONDS = 300;
+const RESALE_DIRECT_HTML_CACHE_SECONDS = 300;
 
 function tokenize(value = "") {
   return normalizeCapacityTerms(normalizeModelTerms(value))
@@ -79,6 +79,8 @@ function tokenMatchesQueryToken(titleTokens, queryToken) {
     return false;
   }
 
+  const forms = petForms(queryToken);
+  if (forms) return forms.some(form => titleTokens.includes(form));
   for (const titleToken of titleTokens) {
     if (titleToken === queryToken) {
       return true;
@@ -111,9 +113,11 @@ export function filterRelevantItems(items, query) {
     });
   }
 
+  const petQuery = queryTokens.some(petForms) ? new Set(queryTokens) : null;
   const requiredNumberTokens = queryTokens.filter((token) => /^\d+$/.test(token));
   return items.filter((item) => {
     const titleTokens = tokenize(item.title || "");
+    if (petQuery && conflictsWithPetSpecies(petQuery, new Set(titleTokens))) return false;
     if (requiredNumberTokens.some((token) => !titleTokens.includes(token))) {
       return false;
     }
@@ -128,6 +132,8 @@ export function filterRelevantItems(items, query) {
 
 function getDirectFetchHeaderProfiles(url) {
   const origin = new URL(url).origin;
+  // HORNBACH returns the server-rendered catalog for a plain HTML request.
+  if (origin === "https://www.hornbach.ro") return [{ accept: "text/html" }];
   const commonHeaders = {
     accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
     "accept-language": "ro-RO,ro;q=0.9,en-US;q=0.8,en;q=0.7",
@@ -200,7 +206,7 @@ export function detectSearchResponseFailure(requestedUrl, finalUrl, html) {
 
 function buildDirectHtmlCacheRequest(url) {
   const targetUrl = new URL(url);
-  if (targetUrl.hostname !== "vinted.ro" && targetUrl.hostname !== "www.vinted.ro") return null;
+  if (!["vinted.ro", "publi24.ro", "okazii.ro", "lajumate.ro"].includes(targetUrl.hostname.replace(/^www\./, ""))) return null;
   const cacheUrl = new URL("/api/internal-cache/direct-html/v1", "https://libergent.com");
   cacheUrl.searchParams.set("url", targetUrl.toString());
   return new Request(cacheUrl, { method: "GET" });
@@ -220,7 +226,7 @@ async function writeDirectHtmlCache(cacheRequest, html) {
     status: 200,
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "cache-control": `public, max-age=${VINTED_DIRECT_HTML_CACHE_SECONDS}`
+      "cache-control": `public, max-age=${RESALE_DIRECT_HTML_CACHE_SECONDS}`
     }
   })).catch(() => {});
 }
@@ -308,6 +314,22 @@ async function fetchJsonDirect({ url, refererUrl, timeoutMs = 15000, signal, met
 async function fetchAndParseHtml({ site, url, limit, query, signal, metrics }) {
   const html = await fetchHtmlDirect({ url, timeoutMs: site.timeoutMs, signal, metrics });
   const parsed = parseSiteHtml({ site, html, url, limit, query });
+  if (site.key === "shopmania.ro" && parsed.detailCards?.length) {
+    // Listing intervals alone do not prove stock. Bound the extra requests per search.
+    const cards = filterRelevantItems(parsed.detailCards, query).slice(0, Math.min(3, limit));
+    const deadline = buildAbortSignal({ signal, timeoutMs: 4500 });
+    for (const card of cards) {
+      if (deadline.aborted || parsed.items.length >= limit) break;
+      try {
+        const detail = await fetchHtmlDirect({ url: card.url, timeoutMs: 2300, signal: deadline, metrics });
+        const item = shopManiaBenchmark(detail, card);
+        if (item) parsed.items.push(item);
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        if (["blocked", "rate_limited"].includes(error?.outcome)) break;
+      }
+    }
+  }
   if (extractionOutcome(parsed) !== "parser_failure") {
     await writeDirectHtmlCache(buildDirectHtmlCacheRequest(url), html);
   }
@@ -501,10 +523,10 @@ export async function runSearch({ provider, site, query, limit, maxPages, signal
   const cappedMaxPages = Math.min(maxPages ?? site.defaultMaxPages ?? site.maxPages ?? 1, site.maxPages ?? 1);
 
   const candidateLimit = Math.min(250, Math.max(pageSize, effectiveLimit, 100));
-  const eligible = createCollectionPredicate(marketplaceQuery, condition, allowAdult);
   const eligibility = new WeakMap();
+  const isCandidate = createCollectionPredicate(marketplaceQuery, condition, allowAdult);
   const qualifies = item => {
-    if (!eligibility.has(item)) eligibility.set(item, eligible(item));
+    if (!eligibility.has(item)) eligibility.set(item, isCandidate(item));
     return eligibility.get(item);
   };
   const qualifiedCount = items => items.filter(qualifies).length;
