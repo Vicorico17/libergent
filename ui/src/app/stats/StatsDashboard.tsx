@@ -11,9 +11,6 @@ import styles from "./stats.module.css";
 
 type Snapshot = { history: History | null; sources: Source[] | null; checkedAt: number; errors: string[] };
 const format = (value: number | null | undefined) => value == null ? "—" : value.toLocaleString("ro-RO");
-function date(value: string | null) {
-  return value ? new Date(value).toLocaleString("ro-RO", { dateStyle: "short", timeStyle: "short" }) : "Nicio activitate înregistrată";
-}
 async function fetchJson(path: string, signal: AbortSignal) {
   const response = await fetch(path, { signal, cache: "no-store" });
   if (!response.ok) throw new Error("Unavailable");
