@@ -8,7 +8,7 @@ import { scrapeMarkdownWithFirecrawl, scrapeWithFirecrawl } from "./providers/fi
 import { parseOlxMarkdown } from "./parsers/olx.js";
 import { parseVintedMarkdown } from "./parsers/vinted.js";
 import { extractNichidutaCards, parseNichidutaPrices } from "./parsers/nichiduta.js";
-import { parseAltexSearchJson } from "./parsers/retail.js";
+import { parseAltexSearchJson, shopManiaBenchmark } from "./parsers/retail.js";
 import { parseSiteHtml } from "./site-html-parser.js";
 import { getQueryBrandTerms, petForms, conflictsWithPetSpecies } from "./relevance.js";
 import { buildAbortSignal } from "./abort.js";
@@ -313,6 +313,22 @@ async function fetchJsonDirect({ url, refererUrl, timeoutMs = 15000, signal, met
 async function fetchAndParseHtml({ site, url, limit, query, signal, metrics }) {
   const html = await fetchHtmlDirect({ url, timeoutMs: site.timeoutMs, signal, metrics });
   const parsed = parseSiteHtml({ site, html, url, limit, query });
+  if (site.key === "shopmania.ro" && parsed.detailCards?.length) {
+    // Listing intervals alone do not prove stock. Bound the extra requests per search.
+    const cards = filterRelevantItems(parsed.detailCards, query).slice(0, Math.min(3, limit));
+    const deadline = buildAbortSignal({ signal, timeoutMs: 4500 });
+    for (const card of cards) {
+      if (deadline.aborted || parsed.items.length >= limit) break;
+      try {
+        const detail = await fetchHtmlDirect({ url: card.url, timeoutMs: 2300, signal: deadline, metrics });
+        const item = shopManiaBenchmark(detail, card);
+        if (item) parsed.items.push(item);
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        if (["blocked", "rate_limited"].includes(error?.outcome)) break;
+      }
+    }
+  }
   if (extractionOutcome(parsed) !== "parser_failure") {
     await writeDirectHtmlCache(buildDirectHtmlCacheRequest(url), html);
   }

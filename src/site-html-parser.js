@@ -1,3 +1,7 @@
+import { parsers as resaleParsers } from "./parsers/ro-resale.js";
+import { parsers as roParsers } from "./parsers/ro-recovery.js";
+import { parsePriceHunterHtml } from "./parsers/pricehunter.js";
+import { parseIstoricHtml } from "./parsers/istoric.js";
 import { catalogParsers, parseCatalog } from "./parsers/catalogs.js";
 import { hasEmptySearchState } from "./scrape-outcome.js";
 import { parseSculeHtml } from "./parsers/scule.js";
@@ -33,7 +37,16 @@ import { parseThomannHtml } from "./parsers/thomann.js";
 
 export function parseSiteHtml({ site, html, url, limit, query = "" }) {
   let parsed;
-  if (Object.hasOwn(catalogParsers, site.key)) {
+  if (Object.hasOwn(resaleParsers, site.key)) {
+    parsed = resaleParsers[site.key](html, limit);
+  } else if (Object.hasOwn(roParsers, site.key)) {
+    parsed = roParsers[site.key](html, limit);
+  } else if (site.key === "pricehunter.ro") {
+    parsed = parsePriceHunterHtml(html, limit);
+    for (const item of parsed.items) item.availability = "unknown";
+  } else if (site.key === "istoric-preturi.info") {
+    parsed = parseIstoricHtml(html, limit);
+  } else if (Object.hasOwn(catalogParsers, site.key)) {
     parsed = parseCatalog(site.key, html, limit);
   } else if (site.key === "lajumate.ro") {
     parsed = parseLajumateHtml(html, limit);
@@ -124,6 +137,7 @@ export function parseSiteHtml({ site, html, url, limit, query = "" }) {
   }
 
   return {
+    ...(parsed.detailCards ? { detailCards: parsed.detailCards } : {}),
     items: Array.isArray(parsed.items) ? parsed.items : [],
     totalResults: parsed.totalResults ?? ((!parsed.items?.length && !parsed.rawItemCount && hasEmptySearchState(html)) ? 0 : null),
     rawItemCount: Number.isFinite(parsed.rawItemCount) ? parsed.rawItemCount : parsed.items?.length || 0,

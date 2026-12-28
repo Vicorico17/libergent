@@ -434,7 +434,7 @@ test("Premium search attempts recovery for ambiguous failures but skips confirme
   assert.equal(payload.summary.kitesurfFallbackMarketplaces.length, payload.summary.browserEligibleMarketplaces - confirmedEmpty);
   assert.equal(kitesurfDiagnostics.length, payload.summary.browserEligibleMarketplaces - confirmedEmpty);
   const emptySites = new Set(payload.results.filter(result => result.outcome === "empty").map(result => result.site));
-  const expectedChromium = ["okazii.ro", "compari.ro", "pcgarage.ro", "flanco.ro", "altex.ro", "shopmania.ro", "evomag.ro"].filter(site => !emptySites.has(site));
+  const expectedChromium = ["okazii.ro", "compari.ro", "pcgarage.ro", "flanco.ro", "altex.ro", "shopmania.ro", "itgalaxy.ro", "evomag.ro"].filter(site => !emptySites.has(site));
   assert.equal(chromiumDiagnostics.length, expectedChromium.length);
   assert.deepEqual(payload.summary.chromiumFallbackMarketplaces, expectedChromium);
   assert.equal(kitesurfDiagnostics.every((entry) => entry.ok === false), true);

@@ -49,3 +49,17 @@ test("different ShopMania anchors survive downstream ranking and ambiguous stock
   const result = aggregateMarketplaceResults([{ ...parsed, site: site.key, query, ok: true }]);
   assert.deepEqual(result.summary.rankedOffers.map(item => item.url).sort(), [url + "#p-101", url + "#p-102"]);
 });
+
+test("ShopMania grouped cards require matching available structured prices", async t => {
+  const product = "https://www.shopmania.ro/telefoane/p-iphone-15-123";
+  const page = list('<li id="p-123"><a class="prod-item-name" href="' + product + '">iPhone 15</a><div class="prod-interval">de la 1 leu</div></li>');
+  const offers = { "@type":"AggregateOffer", priceCurrency:"RON", lowPrice:3100, offerCount:2, availability:"https://schema.org/InStock" };
+  t.mock.method(globalThis, "fetch", async address => new Response(String(address) === product
+    ? '<script type="application/ld+json">' + JSON.stringify({ product: { "@type":"ProductModel", sku:123, name:"iPhone 15", offers } }) + '</script>'
+    : page));
+  const result = await runSearch({ query:"iphone 15", site, provider:"direct", limit:5 });
+  assert.equal(result.items[0].priceRon, 3100);
+  assert.equal(result.items[0].offerCount, 2);
+  offers.availability = "https://schema.org/OutOfStock";
+  await assert.rejects(runSearch({ query:"iphone 15", site, provider:"direct", limit:5 }), { outcome: "parser_failure" });
+});

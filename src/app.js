@@ -410,6 +410,7 @@ export async function searchAcrossSites({
   limit,
   maxPages,
   siteKeys = getDefaultSiteKeys(),
+  catalog = null,
   viewerLocation = null,
   requesterLocation = "",
   maxPriceRon,
@@ -455,6 +456,7 @@ export async function searchAcrossSites({
     signal
   });
 
+  if (catalog) rawResults.push(...await catalog);
   if (!aggregate) {
     return {
       results: rawResults,

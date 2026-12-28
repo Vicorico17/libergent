@@ -143,7 +143,9 @@ test("does not classify non-car terms as car searches", () => {
     "publi24.ro",
     "anuntul.ro",
     "price.ro",
-    "shopmania.ro"
+    "shopmania.ro",
+    "pricehunter.ro",
+    "istoric-preturi.info"
   ]);
 });
 

@@ -1,3 +1,7 @@
+import { searchUrls as resaleUrls } from "./parsers/ro-resale.js";
+import { searchUrls as roSearchUrls } from "./parsers/ro-recovery.js";
+import { priceHunterSearchUrl } from "./parsers/pricehunter.js";
+import { istoricSearchUrl } from "./parsers/istoric.js";
 import { normalizeMarketplaceQuery } from "./query-normalization.js";
 import { understandMarketplaceQuery } from "./query-understanding.js";
 import { SOURCE_VALIDATION_SNAPSHOT } from "./source-validation-snapshot.js";
@@ -11,6 +15,7 @@ function encodeSearchText(value) {
 }
 
 const VERIFIED_RETAIL_SEARCH_URLS = {
+  ...roSearchUrls,
   "librarie.net": query => "https://www.librarie.net/cautare-rezultate.php?t=" + encodeSearchText(query),
   "gymbeam.ro": query => "https://gymbeam.ro/catalogsearch/result/?q=" + encodeSearchText(query),
   "electronic-star.ro": query => "https://www.electronic-star.ro/index.php?cl=search&searchparam=" + encodeSearchText(query),
@@ -113,13 +118,15 @@ export const FREE_DEFAULT_SITE_KEYS = [
   "publi24.ro",
   "anuntul.ro",
   "price.ro",
-  "shopmania.ro"
+  "shopmania.ro",
+  "pricehunter.ro",
+  "istoric-preturi.info"
 ];
 
 export const FREE_CAR_SITE_KEYS = ["autovit.ro", "bestauto.ro"];
 const PHONE_SITES = ["flip.ro", "klap.ro"];
 const COMPUTER_SITES = ["pchouse.ro", "interlink.ro", "it-sh.ro"];
-export const FREE_TECH_SITE_KEYS = [...PHONE_SITES, ...COMPUTER_SITES];
+export const FREE_TECH_SITE_KEYS = [...PHONE_SITES, ...COMPUTER_SITES, ...Object.keys(resaleUrls)];
 
 export const PREMIUM_CORE_SITE_KEYS = [
   "emag.ro",
@@ -233,6 +240,7 @@ const HOME_KEYWORDS = [
 ];
 
 const DIY_KEYWORDS = [
+  "agrotextil", "folie antiburuieni", "plasa umbrire",
   "bormasina", "bormașină", "masina de gaurit", "mașina de găurit", "flex", "polizor", "fierastrau",
   "fierăstrău", "surubelnita", "șurubelniță", "burghiu", "ciocan", "compresor", "generator", "aparat sudura",
   "unealta", "unealtă", "scule", "vopsea", "gresie", "faianta", "faianță", "parchet", "centrala",
@@ -248,7 +256,7 @@ const SPORT_KEYWORDS = ["whey", "creatina", "proteina", "proteine", "halter", "g
 
 const PHOTO_KEYWORDS = ["camera foto", "aparat foto", "mirrorless", "dslr", "obiectiv foto", "obiectiv canon", "obiectiv nikon", "obiectiv sony", "trepied", "drone", "drona", "cameră video", "gopro"];
 const MUSIC_KEYWORDS = ["boxe audio", "boxe active", "boxa bluetooth", "pickup vinil", "chitara", "chitară", "pian", "clape", "sintetizator", "tobe", "vioara", "vioară", "microfon", "amplificator", "interfata audio", "interfață audio", "boxa activa", "boxă activă", "dj controller"];
-const BOOKS_KEYWORDS = ["carte", "carti", "cărți", "roman", "manual", "isbn", "manga", "comics", "benzi desenate", "joc de societate", "board game", "lego", "puzzle"];
+const BOOKS_KEYWORDS = ["harry potter","carte", "carti", "cărți", "roman", "manual", "isbn", "manga", "comics", "benzi desenate", "joc de societate", "board game", "lego", "puzzle"];
 const BABY_KEYWORDS = ["bebelus", "bebeluș", "carucior", "cărucior", "scaun masa copii", "scăunel copii", "patut", "pătuț", "jucarii copii", "jucării copii"];
 const BEAUTY_KEYWORDS = ["parfum", "machiaj", "ruj", "fond de ten", "skincare", "crema fata", "cremă față", "cosmetice"];
 const PET_KEYWORDS = ["caini", "pisici", "royal canin", "purina", "whiskas", "caine", "câine", "pisica", "pisică", "acvariu", "hrana animale", "hrană animale", "litiera", "litieră"];
@@ -408,6 +416,18 @@ function createCategoryRetailer({ key, label, priority, searchUrl, focus, listin
 }
 
 export const SITES = {
+  ...Object.fromEntries(Object.entries(resaleUrls).map(([key, searchUrl]) => [key, {
+    ...createCategoryRetailer({ key, label: key === "totalconvert.ro" ? "TotalConvert" : "Hope Amanet",
+      priority: 11, focus: "second-hand phones", searchUrl }),
+    defaultCondition: "Folosit", timeoutMs: 8000
+  }])),
+  ...Object.fromEntries([
+    ["pricehunter.ro", "PriceHunter", priceHunterSearchUrl],
+    ["istoric-preturi.info", "Istoric Prețuri", istoricSearchUrl]
+  ].map(([key, label, searchUrl]) => [key, {
+    ...createCategoryRetailer({ key, label, searchUrl, priority: 10, focus: "Romanian price comparison" }),
+    defaultEnabled: true, sourceType: "price_aggregator", defaultSellerType: "Aggregator", timeoutMs: 7500
+  }])),
   ...Object.fromEntries([
     ["interlink.ro", "Interlink", "https://www.interlink.ro/index.php?route=product/search&search="],
     ["it-sh.ro", "IT-SH", "https://it-sh.ro/?post_type=product&s="]
@@ -1273,8 +1293,8 @@ export const SITES = {
 };
 
 const SITE_NICHE_KEYS = new Map([
-  ["marketplaces", ["olx.ro", "vinted.ro", "lajumate.ro", "okazii.ro", "publi24.ro", "anuntul.ro", "price.ro", "shopmania.ro", "compari.ro"]],
-  ["tech", [...COMPUTER_SITES, "flip.ro", "klap.ro", "emag.ro", "evomag.ro", "cel.ro", "pcgarage.ro", "flanco.ro", "altex.ro"]],
+  ["marketplaces", ["olx.ro", "vinted.ro", "lajumate.ro", "okazii.ro", "publi24.ro", "anuntul.ro", "price.ro", "shopmania.ro", "pricehunter.ro", "istoric-preturi.info", "compari.ro"]],
+  ["tech", [...Object.keys(resaleUrls), ...COMPUTER_SITES, "flip.ro", "klap.ro", "emag.ro", "evomag.ro", "cel.ro", "pcgarage.ro", "flanco.ro", "altex.ro"]],
   ["automotive", ["autovit.ro", "bestauto.ro"]],
   ["fashion", PREMIUM_FASHION_SITE_KEYS],
   ["home", PREMIUM_HOME_SITE_KEYS],
@@ -1334,6 +1354,8 @@ export function getSiteKeysForAllSearch(query) {
   }
   const conditionalSiteKeys = [
     ...(isRefurbishedTechQuery(query) ? PHONE_SITES : []),
+    ...(/\b(?:iphone|telefoane?|telefon|smartphone|pixel|xiaomi|huawei|galaxy\s*[asz]\d+|samsung\s+[as]\d+)\b/i.test(query)
+      && !/\b(?:tableta|laptop|notebook|ceas|watch|smartwatch)\b/i.test(query) ? Object.keys(resaleUrls) : []),
     ...(/\b(?:laptop(?:uri)?|notebook|thinkpad|elitebook|probook|latitude|optiplex|thinkcentre|workstation|desktop|mini pc|calculator)\b/i.test(query) ? COMPUTER_SITES : [])
   ];
   return [...conditionalSiteKeys, ...FREE_DEFAULT_SITE_KEYS];

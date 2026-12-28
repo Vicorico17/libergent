@@ -1,3 +1,4 @@
+import { catalogResults, enrichPrices, scheduledCatalog } from "./catalog-store.js";
 import { handleAgentDiscovery } from "./agent-discovery.js";
 import { needsBrowserFallback, preferBrowserFallback } from "./scrape-fallback.js";
 export { ScrapeCoordinator } from "./scrape-coordinator.js";
@@ -103,7 +104,7 @@ function applyEnv(env = {}) {
   globalThis.process.env.LIBERGENT_RUNTIME = "cloudflare-worker";
 
   for (const [key, value] of Object.entries(env)) {
-    if (typeof value === "string") {
+    if (typeof value === "string" && key !== "LIBERGENT_FEEDS") {
       globalThis.process.env[key] = value;
     }
   }
@@ -160,7 +161,7 @@ function canTryChromiumAfterKitesurf(directResult, kitesurfResult) {
 }
 
 function buildSearchCacheRequest(request, params, viewerLocation = null, tier = "premium") {
-  const cacheUrl = new URL(`/api/search/${tier}-cache/v12`, request.url);
+  const cacheUrl = new URL(`/api/search/${tier}-cache/v13`, request.url);
   if (params.sourceBudgetMs) cacheUrl.searchParams.set("sourceBudgetMs", String(params.sourceBudgetMs));
   if (tier === "free") cacheUrl.searchParams.set("jev", params.jevConfiguration || "");
   cacheUrl.searchParams.set("q", params.query.trim().toLocaleLowerCase("ro-RO"));
@@ -556,7 +557,7 @@ async function runAlertProfile(candidate, env) {
     if (!profile) return { id: candidate.id, status: "skipped", events: 0 };
     if (isAdultProductQuery(profile.query)) throw new Error("Unsupported background search.");
     const payload = await searchAcrossSites({ query: profile.query, provider: "direct", limit: 80, maxPages: 1,
-      siteKeys: getFreeSearchSiteKeys("all", profile.query) });
+      siteKeys: getFreeSearchSiteKeys("all", profile.query), catalog: catalogResults(env.RETAIL_DB, profile.query, 80) });
     const successful = validateAlertScan(payload);
     const states = await listAlertListingStatesFromSupabase(profile.id, env);
     const evaluated = buildAlertEvents(profile, successful.flatMap(result => result.items),
@@ -1217,6 +1218,7 @@ async function handleApi(request, env, context) {
         query,
         condition,
         provider: freeProvider,
+        catalog: !adultSearch && ["all", "default"].includes(site) ? catalogResults(env.RETAIL_DB, query, limit) : null,
         signal: buildAbortSignal({ signal: request.signal, timeoutMs: sourceBudgetMs }),
         maxPriceRon,
         limit,
@@ -1227,6 +1229,7 @@ async function handleApi(request, env, context) {
       });
 
       payload.summary.jevDecision = await applyJevProductDecision(payload, { env, query, condition, tier: "free" });
+      if (!adultSearch) await enrichPrices(payload, env.RETAIL_DB);
       if (!adultSearch) await persistSearchEvent(buildHistoryEntry({ query, condition, provider: freeProvider, siteKeys, payload }), env);
       if (!adultSearch) await persistVehiclePriceHistory(payload.results || [], env);
       payload.searchTier = "free";
@@ -1278,7 +1281,8 @@ async function handleApi(request, env, context) {
         const premiumSiteKeys = [...new Set(getPremiumSiteKeys(query))];
         const freeSiteKeys = [...new Set(getFreeSearchSiteKeys(site, query).filter((siteKey) => !PREMIUM_SITE_KEYS.includes(siteKey)))];
         const eligibleSiteKeys = [...new Set([...freeSiteKeys, ...premiumSiteKeys])];
-        const [freePayload, directPremiumPayload] = await Promise.all([
+        const [feedResults, freePayload, directPremiumPayload] = await Promise.all([
+          catalogResults(adultSearch ? null : env.RETAIL_DB, query, limit),
           searchAcrossSites({ allowAdult, query, condition, provider: "direct", limit, maxPages, siteKeys: freeSiteKeys, aggregate: false, signal: searchSignal }),
           searchAcrossSites({ allowAdult, query, condition, provider: "direct", limit, maxPages: 1, siteKeys: premiumSiteKeys, aggregate: false, signal: searchSignal })
         ]);
@@ -1287,7 +1291,7 @@ async function handleApi(request, env, context) {
         const kitesurfFallbackLimit = getPremiumKitesurfFallbackLimit(env, eligibleSiteKeys.length);
         const kitesurfSiteKeys = isPremiumKitesurfEnabled(env)
           ? eligibleSiteKeys
-            .filter((siteKey) => needsBrowserFallback(directBySite.get(siteKey)))
+            .filter((siteKey) => directBySite.get(siteKey)?.outcome !== "blocked" && needsBrowserFallback(directBySite.get(siteKey)))
             .slice(0, kitesurfFallbackLimit)
           : [];
         const kitesurfResults = await searchPremiumBrowserSites(env, {
@@ -1317,7 +1321,7 @@ async function handleApi(request, env, context) {
         const freeResults = freeSiteKeys.map(bestResultForSite);
         const premiumResults = premiumSiteKeys.map(bestResultForSite);
         const payload = aggregateMarketplaceResults(
-          [...freeResults, ...premiumResults],
+          [...freeResults, ...premiumResults, ...feedResults],
           {
             condition,
             creditBudget: freePayload.summary?.creditBudget || 0,
@@ -1328,6 +1332,7 @@ async function handleApi(request, env, context) {
           }
         );
         payload.summary.jevDecision = await applyJevProductDecision(payload, { env, query, condition });
+        if (!adultSearch) await enrichPrices(payload, env.RETAIL_DB);
         payload.searchTier = "premium";
         payload.summary.premiumMarketplaces = premiumSiteKeys.length;
         payload.summary.browserEligibleMarketplaces = eligibleSiteKeys.length;
@@ -2134,6 +2139,7 @@ export default {
   async scheduled(controller, env, context) {
     applyEnv(env);
     const scheduledAt = new Date(Number(controller?.scheduledTime) || Date.now());
+    if (env.RETAIL_DB) context.waitUntil(scheduledCatalog(env, scheduledAt).catch(() => console.error("Catalog refresh failed. Previous snapshot retained.")));
     context.waitUntil((async () => {
       try { await runDiscoveryProbe(env); }
       catch (error) { console.error("Discovery probe run failed", error instanceof Error ? error.message : String(error)); }

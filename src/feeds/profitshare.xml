@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<products>
+  <product>
+    <cod_produs>PC100</cod_produs>
+    <nume><![CDATA[Laptop Demo 14" 16 GB]]></nume>
+    <producator>Demo</producator>
+    <model>PC100</model>
+    <pret_cu_tva>2499.95</pret_cu_tva>
+    <moneda>RON</moneda>
+    <disponibilitate>in stoc</disponibilitate>
+    <livrare_gratuita>1</livrare_gratuita>
+    <link_produs>https://shop.example/pc?model=100&amp;size=14</link_produs>
+    <imagine_produs>https://images.shop.example/pc.jpg</imagine_produs>
+  </product>
+</products>

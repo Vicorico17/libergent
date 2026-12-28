@@ -33,6 +33,8 @@ import { useAccountSession } from "@/lib/use-account-session"
 import { rememberRecentSearch } from "@/lib/recent-searches"
 import { getMessageAttempt, finishMessageAttempt, verifySendReceipt } from "@/lib/message-attempt"
 import { BuyingComparison } from "./BuyingComparison"
+import { SourceHealth } from "@/components/search/SourceHealth"
+import { PriceIntelligence } from "@/components/search/PriceIntelligence"
 import { buyingKind } from "./buying-comparison"
 import { mapOffer, mapSearchResults, type ListingDetails, type SearchPayload, type SearchResultItem } from "./search-data"
 
@@ -45,8 +47,8 @@ const MONO   = "var(--font-mono-var), monospace"
 const MODAL_BG = "#FDFAF3"
 
 const FREE_SOURCES_LIST = [
-  "OLX", "VINTED", "LAJUMATE", "OKAZII", "PUBLI24", "ANUNTUL", "AUTOVIT", "BESTAUTO", "FLIP", "KLAP", "PC HOUSE", "INTERLINK", "IT-SH",
-  "PRICE.RO", "SHOPMANIA",
+  "OLX", "VINTED", "LAJUMATE", "OKAZII", "PUBLI24", "ANUNTUL", "AUTOVIT", "BESTAUTO", "FLIP", "KLAP", "PC HOUSE", "INTERLINK", "IT-SH", "TOTALCONVERT", "HOPE AMANET",
+  "PRICE.RO", "SHOPMANIA", "PRICEHUNTER", "ISTORIC PREȚURI",
 ]
 const PREMIUM_FILTER_SOURCES = [
   "EMAG", "EVOMAG", "CEL.RO", "COMPARI.RO", "PC GARAGE", "FLANCO", "ALTEX",
@@ -109,24 +111,6 @@ type FeedbackExclusion = {
 type SearchSnapshot = { id: string; savedAt: number; payload: SearchPayload; mapped: SearchResultItem[]; exclusions: FeedbackExclusion[] }
 
 type OfferFeedbackHandler = (item: SearchResultItem, feedback: "like" | "dislike", reason: FeedbackReason, correctionText?: string) => Promise<{ hiddenCount: number }>
-type MarketplaceCoverage = {
-  site: string
-  durationMs?: number
-  provider: string
-  ok: boolean
-  itemCount: number
-  pagesUsed: number
-  error: string
-}
-
-function marketplaceFailureLabel(error = "") {
-  if (/401|authentication error|unauthorized/i.test(error)) return "Provider neautorizat"
-  if (/429|rate limit/i.test(error)) return "Limită browser atinsă"
-  if (/challenge|captcha|verification/i.test(error)) return "Verificare marketplace"
-  if (/timeout|timpul maxim/i.test(error)) return "Timp de răspuns depășit"
-  return "Sursă indisponibilă"
-}
-
 function shouldOpenFiltersByDefault() {
   return typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches
 }
@@ -142,10 +126,6 @@ function isLikelyVehicleSearch(query: string) {
   const excludedTerms = ["anvelope", "cauciucuri", "jante", "piese", "parbriz", "ulei"]
 
   return !excludedTerms.some((term) => tokens.has(term)) && vehicleTerms.some((term) => tokens.has(term))
-}
-
-function formatSearchTime() {
-  return new Date().toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })
 }
 
 function formatDateTime(value = "") {
@@ -468,6 +448,9 @@ function readSearchFiltersStorage(): {
 
   try {
     const parsed = JSON.parse(window.localStorage.getItem(SEARCH_FILTERS_STORAGE_KEY) || "{}")
+    if (Array.isArray(parsed.sources) && !parsed.catalogVersion && parsed.sources.length) {
+      parsed.sources.push("PC HOUSE", "INTERLINK", "IT-SH", "TOTALCONVERT", "HOPE AMANET", "PRICEHUNTER", "ISTORIC PREȚURI")
+    }
     return {
       sort: typeof parsed.sort === "string" && SORT_OPTIONS.includes(parsed.sort) ? parsed.sort : fallback.sort,
       sources: Array.isArray(parsed.sources)
@@ -2257,7 +2240,6 @@ function SearchResultsContent() {
   const [priceMin, setPriceMin]     = useState(() => readSearchFiltersStorage().priceMin)
   const [priceMax, setPriceMax]     = useState(() => readSearchFiltersStorage().priceMax)
   const searchBudget = "" // Price filters operate on existing results without spending credits.
-  const [time, setTime]             = useState("--:--")
   const [results, setResults]       = useState<SearchResultItem[]>([])
   const [bestUsedOffer, setBestUsedOffer] = useState<SearchResultItem | null>(null)
   const [closestUsedOffer, setClosestUsedOffer] = useState<SearchResultItem | null>(null)
@@ -2273,7 +2255,7 @@ function SearchResultsContent() {
   const [queryMismatchListings, setQueryMismatchListings] = useState(0)
   const [excludedListings, setExcludedListings] = useState(0)
   const [marketplaceStatus, setMarketplaceStatus] = useState<MarketplaceStatus>({ successful: 0, total: 0, failed: [], blocked: [] })
-  const [marketplaceCoverage, setMarketplaceCoverage] = useState<MarketplaceCoverage[]>([])
+  const [healthPayload, setHealthPayload] = useState<SearchPayload | null>(null)
   const [isLoading, setIsLoading]   = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [searchReportOpen, setSearchReportOpen] = useState(false)
@@ -2472,6 +2454,7 @@ function SearchResultsContent() {
     if (typeof window === "undefined") return
     try { window.localStorage.setItem(SEARCH_FILTERS_STORAGE_KEY, JSON.stringify({
       sort,
+      catalogVersion: 1,
       sources: [...sources],
       sourceTypes: [...sourceTypes],
       conditions: [...conditions],
@@ -2518,7 +2501,7 @@ function SearchResultsContent() {
         setQueryMismatchListings(0)
         setExcludedListings(0)
         setMarketplaceStatus({ successful: 0, total: 0, failed: [], blocked: [] })
-        setMarketplaceCoverage([])
+        setHealthPayload(null)
         setSelectedListing(null)
         setIsLoading(false)
         setShowLoader(false)
@@ -2540,6 +2523,7 @@ function SearchResultsContent() {
       setIsLoading(true)
       setShowLoader(false)
       setSearchReportOpen(false)
+      setHealthPayload(null)
       setVisibleCount(INITIAL_VISIBLE_RESULTS)
       setError("")
       // Keep the previous snapshot intact until a successful replacement arrives.
@@ -2607,7 +2591,7 @@ function SearchResultsContent() {
 
         if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError")
         // A complete transport outage must not replace a usable earlier snapshot.
-        if (!payload.results?.some(result => result.ok)) throw new Error("Sursele nu au răspuns. Încearcă din nou.")
+        if (!payload.results?.some(result => result.ok)) { setHealthPayload(payload); throw new Error("Sursele nu au răspuns. Încearcă din nou.") }
         return { payload, snapshot: null }
       }
 
@@ -2652,19 +2636,12 @@ function SearchResultsContent() {
               .map((result) => (result.site || "marketplace").toUpperCase()),
             blocked: (payload.summary?.blockedMarketplaces || []).map((site) => site.toUpperCase()),
           })
-          setMarketplaceCoverage((payload.results || []).map((result) => ({
-            site: String(result.site || "marketplace").toUpperCase(),
-            provider: String(result.provider || "unknown"),
-            ok: Boolean(result.ok),
-            itemCount: Number(result.itemCount ?? result.items?.length ?? 0),
-            pagesUsed: Number(result.pagesUsed ?? 1),
-            durationMs: result.durationMs,
-            error: String(result.error || result.pageError || ""),
-          })))
+          setHealthPayload(payload)
         })
         .catch((searchError) => {
           if (controller.signal.aborted) return
           if (previousSnapshot && activeSnapshot.current?.key === snapshotKey) {
+            setHealthPayload(previousSnapshot.payload)
             setError(searchError instanceof Error ? searchError.message : String(searchError))
             setSnapshotNotice("Actualizarea nu a reușit. Afișăm în continuare rezultatele anterioare.")
             return
@@ -2680,10 +2657,12 @@ function SearchResultsContent() {
           setSearchedAt("")
           setTotalListings(0)
           setParsedListings(0)
+          setMatchedListings(0)
+          setQueryMismatchListings(0)
           setExcludedListings(0)
           setError(searchError instanceof Error ? searchError.message : String(searchError))
           setMarketplaceStatus({ successful: 0, total: 0, failed: [], blocked: [] })
-          setMarketplaceCoverage([])
+
         })
         .finally(() => {
           if (controller.signal.aborted) return
@@ -2697,12 +2676,6 @@ function SearchResultsContent() {
       controller.abort()
     }
   }, [account.userId, accountPlan, effectiveSearchTier, near, query, refreshRequest, snapshotKey, searchBudget, metered])
-
-  useEffect(() => {
-    const initial = setTimeout(() => setTime(formatSearchTime()), 0)
-    const id = setInterval(() => setTime(formatSearchTime()), 30_000)
-    return () => { clearTimeout(initial); clearInterval(id) }
-  }, [])
 
   const resetVisibleResults = () => setVisibleCount(INITIAL_VISIBLE_RESULTS)
   const updateSort = (value: string) => { setSort(value); resetVisibleResults() }
@@ -2792,19 +2765,20 @@ function SearchResultsContent() {
   const shownNewBenchmark = useMemo(() => {
     // A retail reference remains useful when shopping only for used products or
     // within a used-product budget. Honor explicit source exclusions and feedback.
-    if (!bestNewBenchmark) return null
+    if (!bestNewBenchmark || (sourceTypes.size && !sourceTypes.has(bestNewBenchmark.sourceGroup))) return null
     if (allFeedbackExclusions.some((exclusion) => isExcludedByFeedback(bestNewBenchmark, exclusion))) return null
     if (sources.size > 0 && SOURCES_LIST.includes(bestNewBenchmark.source) && !sources.has(bestNewBenchmark.source)) return null
     return bestNewBenchmark
-  }, [bestNewBenchmark, allFeedbackExclusions, sources])
+  }, [bestNewBenchmark, allFeedbackExclusions, sources, sourceTypes])
 
   const comparisonCandidates = useMemo(() => {
     const pool = shownNewBenchmark ? [...results, shownNewBenchmark] : results
     return pool.filter((item) =>
+      !item.priceUnit && (!sourceTypes.size || sourceTypes.has(item.sourceGroup)) &&
       !allFeedbackExclusions.some((exclusion) => isExcludedByFeedback(item, exclusion)) &&
       !(sources.size > 0 && SOURCES_LIST.includes(item.source) && !sources.has(item.source))
     )
-  }, [results, shownNewBenchmark, allFeedbackExclusions, sources])
+  }, [results, shownNewBenchmark, allFeedbackExclusions, sources, sourceTypes])
   const comparisonReference = shownBestOffer || filteredResults.find((item) => buyingKind(item) === "used") || filteredResults[0]
 
   const shownClosestOffer = useMemo(() => {
@@ -3127,10 +3101,10 @@ function SearchResultsContent() {
               ))}
               <div className="p-4 flex flex-col items-center justify-center gap-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 animate-pulse" style={{ background: GREEN }} />
-                  <span className="text-[10px] uppercase font-bold">Rezultate colectate</span>
+                  <div className="w-2 h-2 animate-pulse" style={{ background: error || partial ? PINK : isLoading || !searchedAt ? INK : GREEN }} />
+                  <span className="text-[10px] uppercase font-bold">{statusLabel}</span>
                 </div>
-                <span className="text-[11px] uppercase font-bold">{time || "00:20"}</span>
+                <span className="text-[11px] uppercase font-bold">{searchedAt ? updatedLabel : "—"}</span>
               </div>
             </div>
             {searchReportOpen && (
@@ -3170,37 +3144,7 @@ function SearchResultsContent() {
                   </div>
                 </div>
 
-                {marketplaceCoverage.length > 0 && (
-                  <div>
-                    <div className="flex items-center justify-between gap-3 p-3" style={{ borderBottom: `1px solid ${INK}33` }}>
-                      <span className="text-[11px] font-bold uppercase">Surse verificate · {searchTier}</span>
-                      <span className="text-[9px] font-bold uppercase" style={{ color: `${INK}66` }}>{marketplaceStatus.successful}/{marketplaceStatus.total} surse active</span>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
-                      {marketplaceCoverage.map((source) => (
-                        <div key={source.site} className="flex min-w-0 flex-col gap-2 p-3 text-[10px] font-bold uppercase" style={{ borderRight: `1px solid ${INK}22`, borderBottom: `1px solid ${INK}22` }}>
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="min-w-0">
-                              <div className="truncate">{source.site}</div>
-                              <div className="text-[10px]" style={{ color: `${INK}AA` }}>{source.provider}{source.pagesUsed > 1 ? ` · ${source.pagesUsed} pagini` : ""}{typeof source.durationMs === "number" ? ` · ${(source.durationMs / 1000).toFixed(1)} s` : ""}</div>
-                            </div>
-                            <div className="flex flex-none items-center gap-2">
-                              <span style={{ color: source.ok ? GREEN : PINK }}>{source.ok ? source.itemCount : marketplaceFailureLabel(source.error)}</span>
-                              <span className="h-2 w-2 rounded-full" style={{ background: source.ok ? GREEN : PINK }} />
-                            </div>
-                          </div>
-                          {source.ok && source.error && <p>Rezultate parțiale · {marketplaceFailureLabel(source.error)}</p>}
-                          {!source.ok && source.error && (
-                            <details className="text-[8px] normal-case" style={{ color: `${INK}77` }}>
-                              <summary className="cursor-pointer font-bold uppercase" style={{ color: PINK }}>Detalii tehnice</summary>
-                              <div className="mt-2 break-words font-normal leading-relaxed">{source.error}</div>
-                            </details>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+                <SourceHealth payload={healthPayload} />
               </div>
             )}
           </section>
@@ -3227,7 +3171,7 @@ function SearchResultsContent() {
               if (market !== "all" && market !== kind) return null
               const cheapest = new Map<string, SearchResultItem>()
               for (const offer of matchedOffers) {
-                if (offer.sourceKind !== kind || !offer.price || offer.price <= 0 || !Number.isFinite(offer.price)) continue
+                if (offer.priceUnit || offer.sourceKind !== kind || !offer.price || offer.price <= 0 || !Number.isFinite(offer.price)) continue
                 if (offer.price < (cheapest.get(offer.source)?.price ?? Infinity)) cheapest.set(offer.source, offer)
               }
               if (!cheapest.size) return null
@@ -3237,7 +3181,7 @@ function SearchResultsContent() {
                   {[...cheapest.values()].sort((a,b) => a.price! - b.price!).map(offer =>
                     <button type="button" key={offer.source} title={offer.title} onClick={() => setSelectedListing(offer)}
                       className="shrink-0 min-h-11 border border-black/20 bg-white px-3 text-xs hover:border-black">
-                      {offer.source} · <strong>{offer.price!.toLocaleString("ro-RO")} lei</strong>
+                      {offer.source} · <strong>{offer.price!.toLocaleString("ro-RO")} lei</strong>{offer.availability === "unknown" && <span className="block text-[10px]">Stoc neconfirmat</span>}
                     </button>)}
                 </div>
               </div>
@@ -3250,7 +3194,11 @@ function SearchResultsContent() {
           )}
           {shownBestOffer && <RecommendationCard item={shownBestOffer} query={query} searchTier={effectiveSearchTier} isLoggedIn={isLoggedIn} conversationStatus={shownBestOffer.url ? conversationStatuses[shownBestOffer.url] : undefined} onInspect={setSelectedListing} onFeedback={handleOfferFeedback} />}
           {!isLoading && comparisonReference && !isLikelyVehicleSearch(query) && (
-            <BuyingComparison reference={comparisonReference} candidates={comparisonCandidates} onInspect={setSelectedListing} />
+            healthPayload?.summary?.dealInsights && healthPayload.summary.dealInsights.title === comparisonReference.title &&
+            !allFeedbackExclusions.length && !priceMin && !priceMax && !conditions.size && sources.size === SOURCES_LIST.length &&
+            sourceTypes.size === SOURCE_TYPE_OPTIONS.length && market === "all" ? (
+              <PriceIntelligence insights={healthPayload.summary.dealInsights} candidates={comparisonCandidates} onInspect={setSelectedListing} />
+            ) : <BuyingComparison reference={comparisonReference} candidates={comparisonCandidates} onInspect={setSelectedListing} />
           )}
           {shownClosestOffer && viewerLocation && (
             <section className="flex flex-col gap-4">

@@ -457,6 +457,7 @@ export function parseShopManiaHtml(html, limit, { url }) {
   if (!opening) return parseRetailHtml(html, limit, { origin: new URL(url).origin });
   const list = html.slice(opening.index + opening[0].length).split(/<\/ul>/i, 1)[0];
   const items = [];
+  const detailCards = [];
   let rawItemCount = 0;
   for (const match of list.matchAll(/<li\b[^>]*\bid=["'](p-\d+)["'][^>]*>([\s\S]*?)<\/li>/gi)) {
     const [, id, card] = match;
@@ -464,6 +465,11 @@ export function parseShopManiaHtml(html, limit, { url }) {
     const title = stripTags(card.match(/<(?:span|a)\b[^>]*class=["']prod-item-name\b[^"']*["'][^>]*>([\s\S]*?)<\/(?:span|a)>/i)?.[1] || "");
     const amount = card.match(/<span\b[^>]*class=["']prod-price["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] || "";
     const price = stripTags(amount.replace(/<\/?sup>/gi, ""));
+    const detailUrl = card.match(/<a\b[^>]*class="prod-item-name"[^>]*href="(https:\/\/www\.shopmania\.ro\/[\w-]+\/p-[\w-]+-\d+)"/i)?.[1];
+    if (title && detailUrl?.endsWith("-" + id.slice(2)) && card.includes("prod-interval")) {
+      detailCards.push({ title, url: detailUrl, sku: id.slice(2) });
+      continue;
+    }
     const availability = stripTags(card.match(/class=["']prod-item-shipping["'][^>]*>([^<]*)/i)?.[1] || "");
     if (!title || !/^[\d.\s]+(?:,\d{1,2})?\s*(?:ron|lei)$/i.test(price) ||
         !/^[i\u00ee]n stoc\b/i.test(availability.trim())) continue;
@@ -472,7 +478,25 @@ export function parseShopManiaHtml(html, limit, { url }) {
     items.push({ title, price, url: new URL("#" + id, url).href,
       imageUrl: cleanText(image), sellerName: cleanText(merchant) });
   }
-  return { items: dedupeItems(items).slice(0, limit), rawItemCount, totalResults: null, hasNextPage: null };
+  return { items: dedupeItems(items).slice(0, limit), detailCards, rawItemCount, totalResults: null, hasNextPage: null };
+}
+
+export function shopManiaBenchmark(html, card) {
+  for (const data of parseJsonLdScripts(html)) {
+    const product = data?.product;
+    const offers = product?.offers;
+    if (product?.["@type"] !== "ProductModel" || String(product.sku) !== card.sku ||
+        offers?.["@type"] !== "AggregateOffer" || offers.priceCurrency !== "RON" ||
+        !/^https?:\/\/schema\.org\/InStock$/.test(offers.availability) ||
+        !Number.isInteger(offers.offerCount) || offers.offerCount < 1 ||
+        !Number.isFinite(offers.lowPrice) || offers.lowPrice <= 0 ||
+        !product.name || cleanText(product.name) !== card.title) continue;
+    return { title: card.title, url: card.url, priceRon: offers.lowPrice, price: offers.lowPrice + " RON",
+      currency: "RON", condition: "Nou", availability: "in_stock", isAggregatePrice: true,
+      offerCount: offers.offerCount, brand: product.brand?.name,
+      imageUrl: /^https:\/\/s\.cdnshm\.com\//.test(product.image) ? product.image : "" };
+  }
+  return null;
 }
 
 export function parseRetailHtml(html, limit, { origin }) {

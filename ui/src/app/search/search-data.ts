@@ -1,3 +1,4 @@
+import type { DealInsights } from "@/components/search/PriceIntelligence";
 import { classifyOfferKind, canCompareRetailOffers } from "../../../../src/market-segment.js";
 
 export { canCompareRetailOffers };
@@ -12,6 +13,10 @@ export type ApiListing = {
   currency?: string | null;
   site?: string;
   sourceType?: string | null;
+  availability?: string;
+  priceUnit?: string;
+  sourceAgeLabel?: string;
+  isAggregatePrice?: boolean;
   marketType?: "retail" | "secondary" | "mixed" | null;
   sellerType?: string | null;
   condition?: string;
@@ -131,6 +136,8 @@ export type SearchPayload = {
   searchTier?: "free" | "premium";
   results?: ApiResult[];
   summary?: {
+    dealInsights?: DealInsights | null;
+    historyUnavailable?: boolean;
     queryUnderstanding?: {
       category?: string | null;
       entityId?: string | null;
@@ -198,6 +205,8 @@ export type SearchResultItem = {
   sourceGroup: string;
   sourceKind: "used" | "new" | "mixed";
   sourceKindLabel: string;
+  priceUnit?: string;
+  availability?: string;
   sellerType: string;
   city: string;
   condition: string;
@@ -344,6 +353,13 @@ const platformLabels: Record<string, string> = {
   "vinted.ro": "VINTED",
   "price.ro": "PRICE.RO",
   "shopmania.ro": "SHOPMANIA",
+  "pricehunter.ro": "PRICEHUNTER",
+  "istoric-preturi.info": "ISTORIC PREȚURI",
+  "pchouse.ro": "PC HOUSE",
+  "interlink.ro": "INTERLINK",
+  "it-sh.ro": "IT-SH",
+  "totalconvert.ro": "TOTALCONVERT",
+  "hopeamanet.ro": "HOPE AMANET",
   "cel.ro": "CEL.RO",
   "compari.ro": "COMPARI.RO",
   "emag.ro": "EMAG",
@@ -441,7 +457,10 @@ function mapListing(item: ApiListing, source: string, index: number, idPrefix?: 
       : null,
     sourceGroup,
     sourceKind,
-    sourceKindLabel: getSourceKindLabel(sourceKind, sourceGroup, item.condition),
+    priceUnit: item.priceUnit, availability: item.availability,
+    sourceKindLabel: item.priceUnit ? "Preț pe unitate · cere ofertă" : item.isAggregatePrice ? "Preț minim · agregator" :
+      item.availability === "unknown" && sourceKind === "new" ? "Stoc neconfirmat" + (item.sourceAgeLabel ? " · " + item.sourceAgeLabel : "") :
+      getSourceKindLabel(sourceKind, sourceGroup, item.condition),
     isComparableNewBenchmark: item.isComparableNewBenchmark,
     sellerType,
     city: item.location || "România",

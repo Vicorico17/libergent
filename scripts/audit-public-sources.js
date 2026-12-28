@@ -16,6 +16,9 @@ import { isChallengeHtml, extractionOutcome } from "../src/scrape-outcome.js";
 import { readBoundedResponse } from "../src/scrape-transport.js";
 
 const overrides = {
+  "totalconvert.ro": "iphone 15 pro max", "hopeamanet.ro": "iphone 15 pro max",
+  "pricehunter.ro": "televizor samsung", "istoric-preturi.info": "iphone 16 128gb",
+  "miculmester.ro": "agrotextil", "ambient.ro": "gresie", "pravaliacucarti.ro": "harry potter",
   "interlink.ro": "thinkpad", "it-sh.ro": "thinkpad",
   "pchouse.ro": "thinkpad", "gymbeam.ro": "whey", "electronic-star.ro": "boxe active",
   "sportvision.ro": "adidas", "intersport.ro": "adidas", "4fstore.ro": "tricou",
