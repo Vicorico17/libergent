@@ -105,8 +105,8 @@ export function Footer() {
                 <rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" stroke="none" fill="currentColor"/>
               </svg>
             </a>
-            <a href="https://www.tiktok.com/search?q=libergent" target="_blank" rel="noopener noreferrer"
-              aria-label="Caută LiberGent pe TikTok" title="Caută LiberGent pe TikTok" className="grid size-11 place-items-center border border-white/25 hover:border-[#FF2A6D] hover:text-[#FF2A6D]">
+            <a href="https://www.tiktok.com/@libergent" target="_blank" rel="noopener noreferrer"
+              aria-label="LiberGent pe TikTok" title="LiberGent pe TikTok" className="grid size-11 place-items-center border border-white/25 hover:border-[#FF2A6D] hover:text-[#FF2A6D]">
               <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M13 2h3.5a5.6 5.6 0 0 0 5.3 5.4v3.5a9 9 0 0 1-5.3-1.8v6.8a6.7 6.7 0 1 1-6.7-6.7l1.1.1v3.6a3.2 3.2 0 1 0 2.1 3V2Z"/>
               </svg>
