@@ -97,6 +97,17 @@ function isPlaceholderImage(url = "") {
   return /\/build\/no-photo\//i.test(url) || /no[_-]?photo/i.test(url);
 }
 
+// Only promote a single storage capacity at the start of a phone's own
+// summary. A price list, another model or an accessory is not a variant.
+function phoneStorage(title, tags, block) {
+  if (!tags.some(tag => /^telefoane mobile$/i.test(tag)) ||
+      !/^(?:vand\s+)?(?:apple\s+)?iphone\s*\d{1,2}(?:\s*(?:pro max|pro|plus|mini|max))?$/i.test(title)) return "";
+  const summary = stripTags(block.match(/<p\b[^>]*class="[^"]*\bd-md-block\b[^"]*"[^>]*>([\s\S]*?)<\/p>/i)?.[1] || "");
+  const storage = summary.match(/^(64|128|256|512)\s*GB(?=[.,;]|$)/i);
+  if (!storage || /\b(?:iphone|galaxy|samsung|huawei|pixel)\b|\d\s*(?:[gt]b)\b|[=€]|\b(?:ron|eur|lei)\b/i.test(summary.slice(storage[0].length))) return "";
+  return storage[1] + " GB";
+}
+
 function parseListingBlock(block) {
   const titleMatch = block.match(/<div[^>]+class="[^"]*\bcard-title\b[^"]*"[^>]*>[\s\S]*?<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
   const title = stripTags(titleMatch?.[2] || "");
@@ -109,11 +120,12 @@ function parseListingBlock(block) {
   const imageUrl = isPlaceholderImage(rawImageUrl) ? "" : toAbsoluteUrl(rawImageUrl);
   const tags = parseTags(block);
   const condition = parseCondition(tags);
+  const storage = phoneStorage(title, tags, block);
   const locationAndDate = parseLocationAndDate(block);
   const price = parsePrice(block);
 
   return {
-    title,
+    title: storage ? title + " " + storage : title,
     price,
     currency: parseCurrency(price),
     location: locationAndDate.location,

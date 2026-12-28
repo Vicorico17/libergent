@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react"
 import type { SearchPayload } from "@/app/search/search-data"
 import { auditHealth, searchHealth } from "../../../../src/source-health.js"
-import audit from "../../../../docs/benchmarks/public-redirects-2026-12-28T13-53-53-484Z.json"
+import audit from "../../../../docs/benchmarks/public-redirects-2026-12-28T15-58-59-379Z.json"
 
 const historical = auditHealth(audit)
 const status: Record<string, string> = {

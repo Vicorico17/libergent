@@ -43,7 +43,7 @@ test("failed sources never become empty inventory or expose raw errors and provi
 });
 
 test("published audit excludes skipped sources and keeps historical evidence separate", () => {
-  const audit = JSON.parse(readFileSync(new URL("../docs/benchmarks/public-redirects-2026-12-28T13-53-53-484Z.json", import.meta.url), "utf8"));
+  const audit = JSON.parse(readFileSync(new URL("../docs/benchmarks/public-redirects-2026-12-28T15-58-59-379Z.json", import.meta.url), "utf8"));
   const report = auditHealth(audit);
   assert.equal(report.rows.length, audit.attempted);
   assert.equal(report.productive, audit.counts.eligible);

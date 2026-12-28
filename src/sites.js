@@ -1,3 +1,6 @@
+import { ikeaSearchUrl } from "./parsers/ikea.js";
+import { bookzoneSearchUrl } from "./parsers/bookzone.js";
+import { searchUrls, supportsRetailRoute } from "./parsers/retail-routes.js";
 import { searchUrls as resaleUrls } from "./parsers/ro-resale.js";
 import { searchUrls as roSearchUrls } from "./parsers/ro-recovery.js";
 import { priceHunterSearchUrl } from "./parsers/pricehunter.js";
@@ -15,6 +18,7 @@ function encodeSearchText(value) {
 }
 
 const VERIFIED_RETAIL_SEARCH_URLS = {
+  ...searchUrls,
   ...roSearchUrls,
   "librarie.net": query => "https://www.librarie.net/cautare-rezultate.php?t=" + encodeSearchText(query),
   "gymbeam.ro": query => "https://gymbeam.ro/catalogsearch/result/?q=" + encodeSearchText(query),
@@ -31,7 +35,7 @@ const VERIFIED_RETAIL_SEARCH_URLS = {
   "petguru.ro": (query) => `https://petguru.ro/search?q=${encodeSearchText(query)}`,
   "redgoblin.ro": (query) => `https://redgoblin.ro/search?q=${encodeSearchText(query)}`,
   "senia.ro": (query) => `https://www.senia.ro/cautare?search_query=${encodeSearchText(query)}`,
-  "bookzone.ro": (query) => `https://bookzone.ro/cautare?term=${encodeSearchText(query)}`,
+  "bookzone.ro": bookzoneSearchUrl,
   "autohut.ro": (query) => `https://www.autohut.ro/gaseste/?q=${encodeSearchText(query)}`,
   "mezoni.ro": (query) => `https://www.mezoni.ro/cautare?term=${encodeSearchText(query)}`,
   "photosetup.ro": (query) => `https://www.photosetup.ro/search?q=${encodeSearchText(query)}`
@@ -40,7 +44,7 @@ const VERIFIED_RETAIL_SEARCH_URLS = {
 const RECOVERED_EXPERIMENTAL_SEARCH_URLS = {
   "thomann.de": (query) => `https://www.thomann.ro/search.html?sw=${encodeSearchText(query)}`,
   "bonami.ro": (query) => `https://www.bonami.ro/cautati?q=${encodeSearchText(query)}`,
-  "footshop.ro": (query) => `https://www.footshop.ro/ro/index.php?controller=search&search_query=${encodeSearchText(query)}`,
+  "footshop.ro": (query) => `https://www.footshop.ro/ro/search?search_query=${encodeSearchText(query)}`,
   "makeup.ro": (query) => `https://makeup.ro/search/?q=${encodeSearchText(query)}`,
   "playbike.ro": (query) => `https://www.playbike.ro/cautare?cautare=${encodeSearchText(query)}`,
   "itgalaxy.ro": (query) => `https://www.itgalaxy.ro/cauta/?search=${encodeSearchText(query)}`,
@@ -233,13 +237,13 @@ const FASHION_KEYWORDS = [
   "skechers", "timberland", "birkenstock", "ugg", "zara", "h&m", "hm", "tommy", "levis"
 ];
 
-const HOME_KEYWORDS = [
+const HOME_KEYWORDS = ["saltele", "perna", "perne", "topper", "pilote", "lenjerii", "paturi",
   "mobila", "mobilă", "canapea", "fotoliu", "masa", "masă", "scaun", "birou", "dulap",
   "comoda", "comodă", "pat", "saltea", "biblioteca", "bibliotecă", "raft", "etajera", "etajeră",
   "noptiera", "covor", "perdea", "lustra", "lustră", "decoratiuni", "decorațiuni"
 ];
 
-const DIY_KEYWORDS = [
+const DIY_KEYWORDS = ["bosch gsb",
   "agrotextil", "folie antiburuieni", "plasa umbrire",
   "bormasina", "bormașină", "masina de gaurit", "mașina de găurit", "flex", "polizor", "fierastrau",
   "fierăstrău", "surubelnita", "șurubelniță", "burghiu", "ciocan", "compresor", "generator", "aparat sudura",
@@ -247,7 +251,7 @@ const DIY_KEYWORDS = [
   "centrală", "calorifer", "robinet", "chiuveta", "chiuvetă", "wc", "gradina", "grădină", "drujba", "drujbă"
 ];
 
-const SPORT_KEYWORDS = ["whey", "creatina", "proteina", "proteine", "halter", "gantere", "kettlebell",
+const SPORT_KEYWORDS = ["running", "whey", "creatina", "proteina", "proteine", "halter", "gantere", "kettlebell",
   "bicicleta", "bicicletă", "mtb", "cursiera", "cursieră", "trotineta", "trotinetă", "cort", "camping",
   "drumetie", "drumeție", "rucsac trekking", "schi", "snowboard", "pescuit", "fitness", "gantere",
   "banda alergare", "bandă alergare", "alergare", "fotbal", "baschet", "volei", "tenis", "padel",
@@ -256,11 +260,11 @@ const SPORT_KEYWORDS = ["whey", "creatina", "proteina", "proteine", "halter", "g
 
 const PHOTO_KEYWORDS = ["camera foto", "aparat foto", "mirrorless", "dslr", "obiectiv foto", "obiectiv canon", "obiectiv nikon", "obiectiv sony", "trepied", "drone", "drona", "cameră video", "gopro"];
 const MUSIC_KEYWORDS = ["boxe audio", "boxe active", "boxa bluetooth", "pickup vinil", "chitara", "chitară", "pian", "clape", "sintetizator", "tobe", "vioara", "vioară", "microfon", "amplificator", "interfata audio", "interfață audio", "boxa activa", "boxă activă", "dj controller"];
-const BOOKS_KEYWORDS = ["harry potter","carte", "carti", "cărți", "roman", "manual", "isbn", "manga", "comics", "benzi desenate", "joc de societate", "board game", "lego", "puzzle"];
-const BABY_KEYWORDS = ["bebelus", "bebeluș", "carucior", "cărucior", "scaun masa copii", "scăunel copii", "patut", "pătuț", "jucarii copii", "jucării copii"];
-const BEAUTY_KEYWORDS = ["parfum", "machiaj", "ruj", "fond de ten", "skincare", "crema fata", "cremă față", "cosmetice"];
+const BOOKS_KEYWORDS = ["jocurile foamei", "george orwell", "ferma animalelor", "stephen king", "suzanne collins", "harry potter","carte", "carti", "cărți", "roman", "manual", "isbn", "manga", "comics", "benzi desenate", "joc de societate", "board game", "lego", "puzzle"];
+const BABY_KEYWORDS = ["scaun auto", "bebelus", "bebeluș", "carucior", "cărucior", "scaun masa copii", "scăunel copii", "patut", "pătuț", "jucarii copii", "jucării copii"];
+const BEAUTY_KEYWORDS = ["sampon", "parfum", "machiaj", "ruj", "fond de ten", "skincare", "crema fata", "cremă față", "cosmetice"];
 const PET_KEYWORDS = ["caini", "pisici", "royal canin", "purina", "whiskas", "caine", "câine", "pisica", "pisică", "acvariu", "hrana animale", "hrană animale", "litiera", "litieră"];
-const HOBBY_KEYWORDS = ["lego", "warhammer", "pokemon", "magic the gathering", "figurina", "figurină", "board game", "joc de societate", "puzzle"];
+const HOBBY_KEYWORDS = ["catan", "dixit", "carcassonne", "lego", "warhammer", "pokemon", "magic the gathering", "figurina", "figurină", "board game", "joc de societate", "puzzle"];
 
 function getCarModelPathAlias(query) {
   return understandMarketplaceQuery(query).canonicalPath || "";
@@ -364,7 +368,7 @@ export function isMusicQuery(query = "") {
   return matchesNiche(query, MUSIC_KEYWORDS) ||
     /\b(?:sennheiser\s+hd\s*\d+|yamaha\s+(?:p|psr|clp)[ -]?\d+|fender\s+(?:stratocaster|telecaster)|gibson\s+les paul)\b/i.test(query);
 }
-export function isBooksQuery(query = "") { return matchesNiche(query, BOOKS_KEYWORDS); }
+export function isBooksQuery(query = "") { return /\bdune\b/i.test(query) || matchesNiche(query, BOOKS_KEYWORDS); }
 export function isBabyQuery(query = "") { return matchesNiche(query, BABY_KEYWORDS); }
 export function isBeautyQuery(query = "") { return matchesNiche(query, BEAUTY_KEYWORDS); }
 export function isPetQuery(query = "") { return matchesNiche(query, PET_KEYWORDS); }
@@ -373,6 +377,7 @@ export function isHobbyQuery(query = "") { return matchesNiche(query, HOBBY_KEYW
 export function getPremiumSiteKeys(query = "") {
   const selected = [
     ...PREMIUM_CORE_SITE_KEYS,
+    ...(/\b(?:adidas|nike)\b/i.test(query) ? ["sportvision.ro"] : []),
     ...(isFashionQuery(query) ? PREMIUM_FASHION_SITE_KEYS : []),
     ...(isHomeQuery(query) ? PREMIUM_HOME_SITE_KEYS : []),
     ...(isDiyQuery(query) ? PREMIUM_DIY_SITE_KEYS : []),
@@ -381,11 +386,11 @@ export function getPremiumSiteKeys(query = "") {
     ...(isMusicQuery(query) ? PREMIUM_MUSIC_SITE_KEYS : []),
     ...(isBooksQuery(query) ? PREMIUM_BOOKS_SITE_KEYS : []),
     ...(isBabyQuery(query) ? PREMIUM_BABY_SITE_KEYS : []), ...(isBeautyQuery(query) ? PREMIUM_BEAUTY_SITE_KEYS : []), ...(isPetQuery(query) ? PREMIUM_PET_SITE_KEYS : []), ...(isHobbyQuery(query) ? PREMIUM_HOBBY_SITE_KEYS : []),
-    ...(isFashionQuery(query) ? EXPERIMENTAL_EXPANSION.fashion : []), ...(isHomeQuery(query) ? EXPERIMENTAL_EXPANSION.home : []), ...(isDiyQuery(query) ? EXPERIMENTAL_EXPANSION.diy : []), ...(isSportQuery(query) ? EXPERIMENTAL_EXPANSION.sport : []), ...(isPhotoQuery(query) || isRefurbishedTechQuery(query) || /\b(?:ssd|nvme|rtx|radeon|ryzen|thinkpad|elitebook|monitor|router|playstation|ps5|xbox|ddr[45])\b/i.test(query) ? EXPERIMENTAL_EXPANSION.tech : []), ...(isCarQuery(query) ? EXPERIMENTAL_EXPANSION.auto : []), ...(isBeautyQuery(query) ? EXPERIMENTAL_EXPANSION.beauty : []), ...(isPetQuery(query) ? EXPERIMENTAL_EXPANSION.pet : []), ...(isBooksQuery(query) ? EXPERIMENTAL_EXPANSION.books : []), ...(isMusicQuery(query) ? EXPERIMENTAL_EXPANSION.music : [])
+    ...(isFashionQuery(query) ? EXPERIMENTAL_EXPANSION.fashion : []), ...(isHomeQuery(query) ? EXPERIMENTAL_EXPANSION.home : []), ...(isDiyQuery(query) ? EXPERIMENTAL_EXPANSION.diy : []), ...(isSportQuery(query) ? EXPERIMENTAL_EXPANSION.sport : []), ...(isPhotoQuery(query) || isRefurbishedTechQuery(query) || /\b(?:lenovo\s+v\d+|ssd|nvme|rtx|radeon|ryzen|thinkpad|elitebook|monitor|router|playstation|ps5|xbox|ddr[45])\b/i.test(query) ? EXPERIMENTAL_EXPANSION.tech : []), ...(isCarQuery(query) || /\b(?:anvelope|anvelopa|filtru ulei|placute frana)\b/i.test(query.normalize("NFD").replace(/[\u0300-\u036f]/g,"")) ? EXPERIMENTAL_EXPANSION.auto : []), ...(isBeautyQuery(query) ? EXPERIMENTAL_EXPANSION.beauty : []), ...(isPetQuery(query) ? EXPERIMENTAL_EXPANSION.pet : []), ...(isBooksQuery(query) ? EXPERIMENTAL_EXPANSION.books : []), ...(isMusicQuery(query) ? EXPERIMENTAL_EXPANSION.music : [])
   ];
   // Keep the historical registry entry for diagnostics, never send buyer
   // searches to a previously parked domain through automatic routing.
-  return [...new Set(selected)].filter(key => key !== "musicshop.ro");
+  return [...new Set(selected)].filter(key => key !== "musicshop.ro" && supportsRetailRoute(key, query));
 }
 
 function createCategoryRetailer({ key, label, priority, searchUrl, focus, listingHosts = [] }) {
@@ -581,11 +586,11 @@ export const SITES = {
     maxPages: 1,
     defaultLimit: 500,
     defaultMaxPages: 1,
-    searchUrl() {
-      return "https://flip.ro/magazin/";
+    searchUrl(query = "") {
+      return "https://flip.ro/magazin/" + (query.trim() ? "?search=" + encodeSearchText(query) : "");
     },
-    pagedSearchUrl() {
-      return this.searchUrl();
+    pagedSearchUrl(query) {
+      return this.searchUrl(query);
     },
     prompt(query, limit) {
       return buildBasePrompt("Flip", query, limit, "Use the final payable refurbished-product price, never monthly installments or crossed-out retail prices.");
@@ -1184,7 +1189,7 @@ export const SITES = {
   ...Object.fromEntries([
     createCategoryRetailer({
       key: "ikea.com", label: "IKEA", priority: 23, focus: "furniture and home",
-      searchUrl: (query) => `https://www.ikea.com/ro/ro/search/?q=${encodeSearchText(query)}`
+      searchUrl: ikeaSearchUrl
     }),
     createCategoryRetailer({
       key: "jysk.ro", label: "JYSK", priority: 24, focus: "furniture and home",
@@ -1284,7 +1289,7 @@ export const SITES = {
       label: key.replace(/^www\./, "").replace(/\.(ro|com|eu|de)$/, ""),
       priority: 60 + index,
       focus: "experimental niche retail",
-      listingHosts: key === "thomann.de" ? ["thomann.ro"] : [],
+      listingHosts: key === "thomann.de" ? ["thomann.ro"] : key === "zeedo.ro" ? ["zeedoshop.ro"] : [],
       searchUrl: RECOVERED_EXPERIMENTAL_SEARCH_URLS[key] || VERIFIED_RETAIL_SEARCH_URLS[key] ||
         ((query) => `https://www.${key}/catalogsearch/result/?q=${encodeSearchText(query)}`)
     }))

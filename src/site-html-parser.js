@@ -1,3 +1,5 @@
+import { parsers as retailRoutes } from "./parsers/retail-routes.js";
+import { parseSoundCreation } from "./parsers/soundcreation.js";
 import { parsers as resaleParsers } from "./parsers/ro-resale.js";
 import { parsers as roParsers } from "./parsers/ro-recovery.js";
 import { parsePriceHunterHtml } from "./parsers/pricehunter.js";
@@ -37,7 +39,11 @@ import { parseThomannHtml } from "./parsers/thomann.js";
 
 export function parseSiteHtml({ site, html, url, limit, query = "" }) {
   let parsed;
-  if (Object.hasOwn(resaleParsers, site.key)) {
+  if (Object.hasOwn(retailRoutes, site.key)) {
+    parsed = retailRoutes[site.key](html, limit);
+  } else if (site.key === "soundcreation.ro") {
+    parsed = parseSoundCreation(html, limit);
+  } else if (Object.hasOwn(resaleParsers, site.key)) {
     parsed = resaleParsers[site.key](html, limit);
   } else if (Object.hasOwn(roParsers, site.key)) {
     parsed = roParsers[site.key](html, limit);
