@@ -3,7 +3,6 @@
 import { readSearchResponse, hasPartialCoverage } from "./search-recovery"
 import { ImageSearch } from "@/components/ImageSearch";
 import { highValueGuide } from "@/lib/high-value"
-import { ResaleFallback, RetailFallback } from "@/components/search/ResaleFallback"
 import { FacebookComparison } from "@/components/search/FacebookComparison"
 
 import { useCreditWallet } from "@/lib/use-credit-wallet";
@@ -584,16 +583,6 @@ function MetaChip({ children, icon, tone = "light" }: { children: ReactNode; ico
       <span className="truncate">{children}</span>
     </span>
   )
-}
-
-function manualSearchUrl(site: string, query: string) {
-  const term = encodeURIComponent(query.trim())
-  switch (site.toLowerCase()) {
-    case "okazii.ro": return `https://www.okazii.ro/cautare/${term.replace(/%20/g, "+")}.html`
-    case "price.ro": return `https://www.price.ro/index.php?action=q&text=${term}`
-    case "vinted.ro": return `https://www.vinted.ro/catalog?search_text=${term}&order=newest_first`
-    default: return null
-  }
 }
 
 function conditionLabel(condition: string) {
@@ -3061,7 +3050,7 @@ function SearchResultsContent() {
   const partial = !isLoading && hasPartialCoverage(marketplaceStatus.successful, marketplaceStatus.total, missingSources)
   const marketplaceValue = marketplaceStatus.total ? `${marketplaceStatus.successful}/${marketplaceStatus.total}` : "0/0"
   const updatedLabel = searchedAt ? formatDateTime(searchedAt) : "în timp real"
-  const statusLabel = !query ? "Introduceți o căutare" : needsStart ? "Căutare pregătită" : isLoading ? "Căutare în curs" : error ? "Căutare nereușită" : partial ? "Rezultate parțiale" : "Căutare finalizată"
+  const statusLabel = !query ? "Introduceți o căutare" : needsStart ? "Căutare pregătită" : isLoading ? "Căutare în curs" : error ? "Căutare nereușită" : "Căutare finalizată"
   const canCloseFilters = Boolean(query) && !isLoading && !showLoader
   const blockedLabel = marketplaceStatus.blocked.length ? marketplaceStatus.blocked.join(", ") : ""
   const agentNotes = [
@@ -3164,16 +3153,6 @@ function SearchResultsContent() {
         <button type="button" disabled={isLoading || accountPlan === "checking" || accountPlan === "unknown" || (metered && !wallet?.balance && !error)} onClick={() => { rotateCreditRequest.current = !error; setRefreshRequest(value => value + 1) }} className="min-h-11 border border-black px-4 py-2 font-bold disabled:opacity-50">{error ? "Reîncearcă această căutare" : "Verifică oferte noi"}{metered ? " · 1 credit" : ""}</button>
         <Link href={`/account?section=alerts&q=${encodeURIComponent(query)}`} className="min-h-11 border border-black px-4 py-3 font-bold">Creează o alertă</Link>
         <p>Reîncărcarea păstrează rezultatele în această filă până la 24 de ore. Prețurile și disponibilitatea se pot schimba.</p>
-        {partial && <div role="status" className="basis-full border-l-4 border-amber-600 bg-amber-50 p-3 text-sm leading-relaxed">
-          <strong>Rezultate parțiale · {marketplaceValue} surse au răspuns.</strong>
-          <p>Nu am putut verifica toate ofertele {missingSources.length ? `de pe ${missingSources.join(", ")}` : "din sursele selectate"}. Poți păstra filtrele și verifica din nou mai târziu.</p>
-          {missingSources.map(site => {
-            const href = manualSearchUrl(site, query)
-            return href && <a key={site} href={href} target="_blank" rel="noopener noreferrer" className="mr-4 inline-flex min-h-11 items-center gap-1 font-bold underline">
-              Caută direct pe {site} <ExternalLink size={14} aria-hidden="true" />
-            </a>
-          })}
-        </div>}
         {snapshotNotice && <p role="status" className="basis-full">{snapshotNotice}</p>}
         {snapshotStorageWarning && <p role="alert" className="basis-full">{snapshotStorageWarning}</p>}
       </section>}
@@ -3350,7 +3329,7 @@ function SearchResultsContent() {
               ))}
               <div className="p-4 flex flex-col items-center justify-center gap-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 animate-pulse" style={{ background: error || partial ? PINK : isLoading || !searchedAt ? INK : GREEN }} />
+                  <div className="w-2 h-2 animate-pulse" style={{ background: error ? PINK : isLoading || !searchedAt ? INK : GREEN }} />
                   <span className="text-[10px] uppercase font-bold">{statusLabel}</span>
                 </div>
                 <span className="text-[11px] uppercase font-bold">{searchedAt ? updatedLabel : "—"}</span>
@@ -3467,9 +3446,7 @@ function SearchResultsContent() {
               </div>
             </section>
           )}
-          {market === "new" && <RetailFallback query={query} payload={healthPayload} />}
           <div hidden={market === "new"} id="facebook" className="scroll-mt-36">
-            <ResaleFallback key={"resale-"+query} query={query} payload={healthPayload} />
             <FacebookComparison key={query} query={query} reference={comparisonReference} /></div>
           {market !== "new" && isLikelyVehicleSearch(query) && <CarBuyerJourney query={query} results={filteredResults} />}
           <VehicleCompareTray items={activeComparedListings} onRemove={toggleComparedListing} onInspect={setSelectedListing} />
