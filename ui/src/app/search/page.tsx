@@ -1,7 +1,9 @@
 "use client"
 
+import { readSearchResponse, hasPartialCoverage } from "./search-recovery"
 import { ImageSearch } from "@/components/ImageSearch";
 import { highValueGuide } from "@/lib/high-value"
+import { FacebookComparison } from "@/components/search/FacebookComparison"
 
 import { useCreditWallet } from "@/lib/use-credit-wallet";
 import { CreditBalance } from "@/components/CreditBalance";
@@ -43,7 +45,7 @@ const MONO   = "var(--font-mono-var), monospace"
 const MODAL_BG = "#FDFAF3"
 
 const FREE_SOURCES_LIST = [
-  "OLX", "VINTED", "LAJUMATE", "OKAZII", "PUBLI24", "ANUNTUL", "AUTOVIT", "BESTAUTO", "FLIP", "KLAP",
+  "OLX", "VINTED", "LAJUMATE", "OKAZII", "PUBLI24", "ANUNTUL", "AUTOVIT", "BESTAUTO", "FLIP", "KLAP", "PC HOUSE", "INTERLINK", "IT-SH",
   "PRICE.RO", "SHOPMANIA",
 ]
 const PREMIUM_FILTER_SOURCES = [
@@ -407,7 +409,7 @@ function VehicleCompareTray({ items, onRemove, onInspect }: { items: SearchResul
     { label: "Preț", value: (item: SearchResultItem) => item.priceLabel },
     { label: "Verdict preț", value: (item: SearchResultItem) => item.priceInsight.label || "date insuficiente" },
     { label: "Deal", value: (item: SearchResultItem) => `${item.dealQuality.label} · ${item.dealQuality.score}%` },
-    { label: "Risc", value: (item: SearchResultItem) => item.riskFlags.length ? item.riskFlags.slice(0, 2).map((flag) => flag.label).join(" · ") : "risc redus" },
+    { label: "Risc", value: (item: SearchResultItem) => item.riskFlags.length ? item.riskFlags.slice(0, 2).map((flag) => flag.label).join(" · ") : "Niciun semnal de risc detectat" },
     { label: "Încredere date", value: (item: SearchResultItem) => `${item.evidenceConfidence.score}% · ${item.evidenceConfidence.label}` },
     { label: "Seller", value: (item: SearchResultItem) => item.sellerType || "nespecificat" },
     { label: "Publicat", value: (item: SearchResultItem) => item.postedDateLabel },
@@ -486,40 +488,6 @@ function readSearchFiltersStorage(): {
   }
 }
 
-async function readJsonResponse(response: Response): Promise<SearchPayload> {
-  const body = await response.text()
-  if (!body.trim()) return {}
-
-  try {
-    return JSON.parse(body) as SearchPayload
-  } catch {
-    const looksLikeHtml = /^\s*</.test(body)
-    const contentType = response.headers.get("content-type")?.split(";")[0]?.trim()
-    const title = looksLikeHtml
-      ? body.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/\s+/g, " ").trim()
-      : undefined
-    const safeTitle = title?.replace(/<[^>]+>/g, "").slice(0, 100)
-    let responsePath = ""
-    try {
-      const finalUrl = new URL(response.url)
-      responsePath = finalUrl.pathname
-    } catch {
-      // Some mocked or opaque responses do not expose a URL.
-    }
-    const details = [
-      `HTTP ${response.status}`,
-      contentType,
-      safeTitle ? `„${safeTitle}”` : undefined,
-      response.redirected && responsePath ? `redirecționat către ${responsePath}` : undefined
-    ].filter(Boolean).join(" · ")
-    throw new Error(
-      looksLikeHtml
-        ? `API-ul de căutare a returnat HTML în loc de JSON (${details}). Reîncarcă pagina și încearcă din nou.`
-        : "API-ul de căutare a returnat un răspuns JSON invalid."
-    )
-  }
-}
-
 function isGreatAgentDeal(item: SearchResultItem) {
   return item.recommendation.strong && item.score >= 80
 }
@@ -586,7 +554,7 @@ function AgentScoreBadge({ item, compact = false }: { item: SearchResultItem; co
         fontFamily: MONO,
       }}
     >
-      Recomandare solidă
+      Ofertă de comparat
     </span>
   )
 }
@@ -713,7 +681,7 @@ function RiskFlagChips({ item, compact = false }: { item: SearchResultItem; comp
   if (!flags.length) {
     return (
       <span className="text-[10px] font-bold uppercase" style={{ color: GREEN }}>
-        risc redus
+        Niciun semnal de risc detectat
       </span>
     )
   }
@@ -753,7 +721,6 @@ function DealQualitySummary({ item, compact = false }: { item: SearchResultItem;
         {[
           { label: "produs", score: item.dealQuality.productMatch },
           { label: "preț", score: item.dealQuality.price },
-          { label: "risc", score: item.dealQuality.risk },
           { label: "date", score: item.dealQuality.confidence },
         ].map(({ label, score }) => (
           <div key={label} className="min-w-0">
@@ -850,10 +817,14 @@ function SearchNav({ query, tier, isLoggedIn, metered, needsCredits, onSearch }:
         style={{ border: `1px solid ${INK}` }}
       >
         <input
-          type="text"
+          type="search"
+          aria-label="Caută alt produs"
+          placeholder="Marcă, model sau produs"
+          maxLength={120}
+          required
           value={val}
           onChange={(e) => setVal(e.target.value)}
-          className="h-11 min-w-0 flex-1 bg-white px-3 sm:px-4 text-[13px] uppercase font-bold focus:outline-none"
+          className="h-11 min-w-0 flex-1 bg-white px-3 sm:px-4 text-base font-bold focus-visible:outline-2 focus-visible:-outline-offset-2"
           style={{ color: INK, fontFamily: MONO }}
         />
         <ImageSearch onSearch={runSearch} />
@@ -881,50 +852,6 @@ function SearchNav({ query, tier, isLoggedIn, metered, needsCredits, onSearch }:
   )
 }
 
-// — BottomBar —
-function BottomBar() {
-  const trackRef = useRef<HTMLDivElement>(null)
-  const posRef   = useRef(0)
-  const rafRef   = useRef<number>(0)
-
-  useEffect(() => {
-    const track = trackRef.current
-    if (!track) return
-    const tick = () => {
-      posRef.current -= 0.5
-      const half = track.scrollWidth / 2
-      if (posRef.current <= -half) posRef.current = 0
-      track.style.transform = `translateX(${posRef.current}px)`
-      rafRef.current = requestAnimationFrame(tick)
-    }
-    rafRef.current = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(rafRef.current)
-  }, [])
-
-  const msg = "> agent activ. continuăm căutarea celor mai bune oferte pentru criteriile selectate... monitorizare live inițiată.      "
-
-  return (
-    <div
-      className="fixed bottom-0 left-0 right-0 z-50 flex items-center justify-between px-6 py-2.5"
-      style={{ background: "white", borderTop: `1px solid ${INK}`, fontFamily: MONO }}
-    >
-      <div className="flex-1 overflow-hidden flex items-center">
-        <div ref={trackRef} className="flex whitespace-nowrap">
-          <span className="text-[11px] uppercase font-bold" style={{ color: INK }}>
-            {msg}{msg}
-          </span>
-        </div>
-      </div>
-      <button
-        className="flex-none ml-4 flex items-center gap-1 text-[11px] uppercase font-bold opacity-60 hover:opacity-100 transition-opacity"
-        style={{ borderLeft: `1px solid ${INK}`, paddingLeft: 16, color: INK }}
-      >
-        Logs <ChevronDown />
-      </button>
-    </div>
-  )
-}
-
 // — FilterPanel —
 interface FilterPanelProps {
   sort: string; setSort: (v: string) => void
@@ -946,15 +873,15 @@ function FilterPanel({ sort, setSort, sources, toggleSource, sourceTypes, toggle
   return (
     <aside className="w-full lg:w-64 flex-none flex flex-col" style={{ border: `1px solid ${INK}`, fontFamily: MONO }}>
       <div className="flex justify-between items-center p-3" style={{ background: "white", borderBottom: `1px solid ${INK}` }}>
-        <h2 className="text-[14px] font-bold uppercase">Filters</h2>
+        <h2 id="filtre" tabIndex={-1} className="scroll-mt-40 text-[14px] font-bold uppercase">Filtre</h2>
         <button
           type="button"
           disabled={!canClose}
           onClick={onClose}
-          aria-label="Close filters"
+          aria-label="Închide filtrele"
           className="h-7 w-7 flex items-center justify-center transition-opacity"
           style={{ border: `1px solid ${INK}`, color: INK, opacity: canClose ? 1 : 0.35, cursor: canClose ? "pointer" : "not-allowed" }}
-          title={canClose ? "Close filters" : "Filters can be closed after search completes"}
+          title={canClose ? "Închide filtrele" : "Poți închide filtrele după căutare"}
         >
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
             <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -1038,12 +965,12 @@ function FilterPanel({ sort, setSort, sources, toggleSource, sourceTypes, toggle
         <div className="flex flex-col gap-3">
           <FilterLabel>Preț (RON)</FilterLabel>
           <div className="flex items-center gap-2">
-            <input type="number" min="0" inputMode="numeric" placeholder="MIN" value={priceMin} onChange={(e) => setPriceMin(e.target.value)}
-              className="w-full text-[11px] p-2 text-center uppercase focus:outline-none placeholder:opacity-30"
+            <input type="number" min="0" inputMode="numeric" aria-label="Preț minim (RON)" placeholder="MIN" value={priceMin} onChange={(e) => setPriceMin(e.target.value)}
+              className="w-full text-[11px] p-2 text-center uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black placeholder:opacity-70"
               style={{ background: "white", border: `1px solid ${INK}`, fontFamily: MONO, color: INK }} />
             <span className="text-[11px] font-bold flex-none">—</span>
-            <input type="number" min="0" inputMode="numeric" placeholder="MAX" value={priceMax} onChange={(e) => setPriceMax(e.target.value)}
-              className="w-full text-[11px] p-2 text-center uppercase focus:outline-none placeholder:opacity-30"
+            <input type="number" min="0" inputMode="numeric" aria-label="Preț maxim (RON)" placeholder="MAX" value={priceMax} onChange={(e) => setPriceMax(e.target.value)}
+              className="w-full text-[11px] p-2 text-center uppercase focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black placeholder:opacity-70"
               style={{ background: "white", border: `1px solid ${INK}`, fontFamily: MONO, color: INK }} />
           </div>
         </div>
@@ -1640,10 +1567,11 @@ function RecommendationCard({ item, query, searchTier, isLoggedIn, conversationS
             </div>
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-4">
-                <span className="text-[11px] uppercase font-bold w-24">Scor Agent:</span>
+                <span className="text-[11px] uppercase font-bold w-24">Scor orientativ:</span>
                 <ScoreBar score={item.score} total={10} />
                 <span className="text-[13px] font-bold ml-2" style={{ color: PINK }}>{item.score}%</span>
               </div>
+              <p className="text-sm">Scorul compară ofertele găsite. Nu garantează siguranța tranzacției. Verifică separat starea și autenticitatea produsului.</p>
               <div className="flex items-center gap-4">
                 <span className="text-[11px] uppercase font-bold w-24">Condiție:</span>
                 <span className="text-[11px] uppercase font-bold px-2 py-0.5" style={{ background: INK, color: "white" }}>
@@ -1877,7 +1805,7 @@ function ListingDetailDrawer({ item, query, searchTier, isLoggedIn, conversation
     <div className="fixed inset-0 z-[120] flex justify-end" role="dialog" aria-modal="true">
       <button
         type="button"
-        aria-label="Close listing details"
+        aria-label="Închide detaliile anunțului"
         className="absolute inset-0 cursor-default"
         style={{ background: "rgba(0,0,0,0.36)" }}
         onClick={onClose}
@@ -2073,7 +2001,6 @@ function ListingDetailDrawer({ item, query, searchTier, isLoggedIn, conversation
             <DetailMetric label="Interval fair" value={`${formatRon(item.priceInsight.fairLowRon)} - ${formatRon(item.priceInsight.fairHighRon)}`} />
             <DetailMetric label="Diferență față de piață" value={formatSignedPercent(item.priceInsight.priceDeltaPct) || "n/a"} />
             <DetailMetric label="Scor produs" value={`${item.dealQuality.productMatch}%`} />
-            <DetailMetric label="Scor risc" value={`${item.dealQuality.risk}%`} />
             <DetailMetric label="Încredere date" value={`${item.evidenceConfidence.score}% · ${item.evidenceConfidence.label}`} />
           </section>
 
@@ -2322,6 +2249,7 @@ function SearchResultsContent() {
   const [snapshotNotice, setSnapshotNotice] = useState("")
   const [snapshotStorageWarning, setSnapshotStorageWarning] = useState("")
 
+  const [market, setMarket] = useState<"all" | "used" | "new">("all")
   const [sort, setSort]             = useState(() => readSearchFiltersStorage().sort)
   const [sources, setSources]       = useState<Set<string>>(() => readSearchFiltersStorage().sources)
   const [sourceTypes, setSourceTypes] = useState<Set<string>>(() => readSearchFiltersStorage().sourceTypes)
@@ -2664,7 +2592,7 @@ function SearchResultsContent() {
         setShowLoader(true)
         const response = await fetch(`${searchEndpoint}?${params.toString()}`, { method: metered ? "POST" : "GET", signal: controller.signal, headers })
         if (metered) window.dispatchEvent(new Event("libergent:credits"))
-        const payload = await readJsonResponse(response)
+        const payload: SearchPayload = await readSearchResponse(response)
         if (controller.signal.aborted) throw new DOMException("Aborted", "AbortError")
         if (!response.ok || payload.error) {
           if (metered && ["search_refunded", "request_expired"].includes(payload.code || "")) {
@@ -2686,7 +2614,7 @@ function SearchResultsContent() {
       runSearch()
         .then(({ payload, snapshot }) => {
           if (controller.signal.aborted) return
-          const mapped = snapshot?.mapped || mapSearchResults(payload).slice(0, SEARCH_RESULT_LIMIT)
+          const mapped = snapshot?.mapped || mapSearchResults(payload)
           if (!restored) trackSearchEvent("search_results_ready", {
             tier: effectiveSearchTier, duration_ms: Math.round(performance.now() - startedAt),
             outcome: payload.results?.some(result => !result.ok || result.pageError) ? "partial" : mapped.length ? "results" : "empty",
@@ -2783,7 +2711,7 @@ function SearchResultsContent() {
   const toggleSource    = (s: string) => { setSources(prev => { const n = new Set(prev); if (n.has(s)) n.delete(s); else n.add(s); return n }); resetVisibleResults() }
   const toggleSourceType = (s: string) => { setSourceTypes(prev => { const n = new Set(prev); if (n.has(s)) n.delete(s); else n.add(s); return n }); resetVisibleResults() }
   const toggleCondition = (c: string) => { setConditions(prev => { const n = new Set(prev); if (n.has(c)) n.delete(c); else n.add(c); return n }); resetVisibleResults() }
-  const resetFilters    = () => { setSort(SORT_OPTIONS[0]); setSources(new Set(SOURCES_LIST)); setSourceTypes(new Set(SOURCE_TYPE_OPTIONS.map((option) => option.value))); setConditions(new Set()); setPriceMin(""); setPriceMax(""); resetVisibleResults() }
+  const resetFilters    = () => { setMarket("all"); setSort(SORT_OPTIONS[0]); setSources(new Set(SOURCES_LIST)); setSourceTypes(new Set(SOURCE_TYPE_OPTIONS.map((option) => option.value))); setConditions(new Set()); setPriceMin(""); setPriceMax(""); resetVisibleResults() }
   const toggleSavedListing = (item: SearchResultItem) => {
     if (!isLoggedIn) return
     const id = listingStorageId(item)
@@ -2831,7 +2759,7 @@ function SearchResultsContent() {
       return [...active, item]
     })
   }
-  const filteredResults = useMemo(() => {
+  const matchedOffers = useMemo(() => {
     const base = results.filter((item) => {
       if (allFeedbackExclusions.some((exclusion) => isExcludedByFeedback(item, exclusion))) return false
       // Newly added experimental sources remain visible by default, even before
@@ -2853,6 +2781,9 @@ function SearchResultsContent() {
       return compareByRank(a, b)
     })
   }, [conditions, allFeedbackExclusions, priceMax, priceMin, query, results, sort, sourceTypes, sources])
+
+  const filteredResults = useMemo(() => market === "all" ? matchedOffers :
+    matchedOffers.filter(item => item.sourceKind === market), [market, matchedOffers])
 
   const shownBestOffer = useMemo(() => {
     return bestUsedOffer && filteredResults.some((item) => item.id === bestUsedOffer.id) ? bestUsedOffer : null
@@ -2877,9 +2808,9 @@ function SearchResultsContent() {
   const comparisonReference = shownBestOffer || filteredResults.find((item) => buyingKind(item) === "used") || filteredResults[0]
 
   const shownClosestOffer = useMemo(() => {
-    if (!closestUsedOffer) return null
+    if (!viewerLocation || !closestUsedOffer || closestUsedOffer.id === shownBestOffer?.id) return null
     return filteredResults.find((item) => item.id === closestUsedOffer.id) || null
-  }, [closestUsedOffer, filteredResults])
+  }, [closestUsedOffer, filteredResults, viewerLocation, shownBestOffer])
 
   const regularResults = useMemo(() => {
     return filteredResults.filter((item) =>
@@ -2891,7 +2822,7 @@ function SearchResultsContent() {
   const usedRegularResults = regularResults.filter((item) => item.sourceKind === "used")
   const newBenchmarkResults = regularResults.filter((item) => item.sourceKind === "new")
   const visibleUsedResults = usedRegularResults.slice(0, visibleCount)
-  const visibleNewBenchmarkResults = newBenchmarkResults.slice(0, Math.max(12, Math.floor(visibleCount / 2)))
+  const visibleNewBenchmarkResults = newBenchmarkResults.slice(0, market === "new" ? visibleCount : Math.max(12, Math.floor(visibleCount / 2)))
   const savedVisibleCount = results.filter((item) => savedListings.has(listingStorageId(item))).length
   const activeComparedListings = comparedListings.filter((entry) => results.some((item) => item.id === entry.id))
   const conversationStatuses = conversationState.ownerId === account.userId ? conversationState.statuses : {}
@@ -2910,7 +2841,7 @@ function SearchResultsContent() {
   const visibleRegularResults = [...visibleUsedResults, ...visibleNewBenchmarkResults, ...visibleMixedResults]
 
   const missingSources = [...new Set([...marketplaceStatus.failed, ...marketplaceStatus.blocked])]
-  const partial = !isLoading && !error && marketplaceStatus.successful > 0 && missingSources.length > 0
+  const partial = !isLoading && hasPartialCoverage(marketplaceStatus.successful, marketplaceStatus.total, missingSources)
   const marketplaceValue = marketplaceStatus.total ? `${marketplaceStatus.successful}/${marketplaceStatus.total}` : "0/0"
   const updatedLabel = searchedAt ? formatDateTime(searchedAt) : "în timp real"
   const statusLabel = !query ? "Introduceți o căutare" : needsStart ? "Căutare pregătită" : isLoading ? "Căutare în curs" : error ? "Căutare nereușită" : partial ? "Rezultate parțiale" : "Căutare finalizată"
@@ -2934,8 +2865,8 @@ function SearchResultsContent() {
     { text: excludedListings ? `${excludedListings} accesorii, piese sau anunțuri nepotrivite excluse` : "niciun produs potrivit exclus de clasificare", pulse: false },
     { text: savedVisibleCount ? `${savedVisibleCount} rezultate salvate local` : "niciun rezultat salvat local", pulse: false },
     { text: "focus: marketplace-uri + prețuri din magazine", pulse: false },
-    { text: shownBestOffer ? `${shownBestOffer.recommendation.strong ? "Best used deal" : "Top used match"} on ${shownBestOffer.source}` : "Top used match în așteptare", pulse: false },
-    { text: shownNewBenchmark ? `New benchmark on ${shownNewBenchmark.source}` : "New benchmark în așteptare", pulse: false },
+    { text: shownBestOffer ? `${shownBestOffer.recommendation.strong ? "Ofertă recomandată" : "Potrivire bună"} pe ${shownBestOffer.source}` : "Nicio recomandare momentan", pulse: false },
+    { text: shownNewBenchmark ? `Preț de magazin pe ${shownNewBenchmark.source}` : "Fără reper de magazin", pulse: false },
     { text: isLoading ? "Actualizăm recomandarea" : "Recomandare din rezultatele colectate", pulse: isLoading },
   ]
 
@@ -2972,7 +2903,7 @@ function SearchResultsContent() {
       >
         <div className="flex flex-col gap-1 text-[12px] uppercase font-bold">
           <span>{statusLabel}</span>
-          <span>Query: <span style={{ color: PINK }}>{query ? `“${query}”` : "—"}</span></span>
+          <span className="[overflow-wrap:anywhere]">Căutare · <span style={{ color: PINK }}>{query ? `“${query}”` : "—"}</span></span>
           <span style={{ color: PINK }}>{filteredResults.length} rezultate</span>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
@@ -3007,8 +2938,8 @@ function SearchResultsContent() {
             </Link>
           )}
           <div className="flex items-center gap-3 text-[11px] uppercase font-bold px-3 py-1.5" style={{ background: "white", border: `1px solid ${INK}` }}>
-            <div className="w-2 h-2 animate-pulse" style={{ background: "#22C55E" }} />
-            <span title="Momentul colectării ofertelor. Folosește Verifică oferte noi pentru o nouă căutare.">Rezultate din <span className="mx-2">|</span> {updatedLabel === "în timp real" ? time : updatedLabel}</span>
+            {searchedAt && <div className="w-2 h-2 animate-pulse" style={{ background: "#22C55E" }} />}
+            <span title="Momentul colectării ofertelor. Folosește Verifică oferte noi pentru o nouă căutare.">{searchedAt ? `Rezultate din | ${updatedLabel}` : isLoading ? "Căutăm oferte…" : "Ora colectării indisponibilă"}</span>
           </div>
         </div>
       </header>}
@@ -3018,7 +2949,7 @@ function SearchResultsContent() {
         <p>Reîncărcarea păstrează rezultatele în această filă până la 24 de ore. Prețurile și disponibilitatea se pot schimba.</p>
         {partial && <div role="status" className="basis-full border-l-4 border-amber-600 bg-amber-50 p-3 text-sm leading-relaxed">
           <strong>Rezultate parțiale · {marketplaceValue} surse au răspuns.</strong>
-          <p>Nu am putut verifica toate ofertele de pe {missingSources.join(", ")}. Poți păstra filtrele și verifica din nou mai târziu.</p>
+          <p>Nu am putut verifica toate ofertele {missingSources.length ? `de pe ${missingSources.join(", ")}` : "din sursele selectate"}. Poți păstra filtrele și verifica din nou mai târziu.</p>
         </div>}
         {snapshotNotice && <p role="status" className="basis-full">{snapshotNotice}</p>}
         {snapshotStorageWarning && <p role="alert" className="basis-full">{snapshotStorageWarning}</p>}
@@ -3125,7 +3056,7 @@ function SearchResultsContent() {
           <div className="flex items-start gap-3">
             <div className="flex h-9 w-9 flex-none items-center justify-center" style={{ border: `1px solid ${INK}`, background: PINK }}><Lock size={15} strokeWidth={2.4} /></div>
             <div>
-              <div className="text-[10px] font-bold uppercase" style={{ color: PINK }}>Mai multe oferte. Mai multă siguranță.</div>
+              <div className="text-[10px] font-bold uppercase" style={{ color: PINK }}>Comparații extinse cu Premium</div>
               <p className="mt-1 max-w-3xl text-[10px] uppercase leading-relaxed" style={{ color: `${INK}99` }}>Lasă Premium să compare mai profund și să-ți arate dacă există o alegere mai bună pentru banii tăi.</p>
             </div>
           </div>
@@ -3156,21 +3087,21 @@ function SearchResultsContent() {
             onClick={() => setFiltersOpen(true)}
             className="w-full lg:w-12 flex-none flex lg:flex-col items-center justify-center gap-2 p-3 text-[11px] font-bold uppercase"
             style={{ border: `1px solid ${INK}`, background: "white", color: INK, fontFamily: MONO }}
-            aria-label="Open filters"
+            aria-label="Deschide filtrele"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
               <path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
             </svg>
-            <span className="lg:[writing-mode:vertical-rl] lg:rotate-180">Filters</span>
+            <span className="lg:[writing-mode:vertical-rl] lg:rotate-180">Filtre</span>
           </button>
         )}
 
         <div className="flex-1 flex flex-col gap-6 min-w-0">
 
           {/* Search Report */}
-          <section style={{ border: `1px solid ${INK}` }}>
+          <section id="surse" className="scroll-mt-36" style={{ border: `1px solid ${INK}` }}>
             <div className="p-3 flex justify-between items-center" style={{ background: "white", borderBottom: `1px solid ${INK}` }}>
-              <h2 className="text-[14px] font-bold uppercase">Search Report</h2>
+              <h2 className="text-[14px] font-bold uppercase">Surse și rezultate</h2>
               <button
                 type="button"
                 onClick={() => setSearchReportOpen((open) => !open)}
@@ -3178,7 +3109,7 @@ function SearchResultsContent() {
                 style={{ border: `1px solid ${INK}`, color: INK }}
                 aria-expanded={searchReportOpen}
               >
-                Raport Căutare <span className={searchReportOpen ? "rotate-180" : ""}><ChevronDown size={14} /></span>
+                {searchReportOpen ? "Ascunde detaliile" : "Vezi detalii"} <span className={searchReportOpen ? "rotate-180" : ""}><ChevronDown size={14} /></span>
               </button>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-6" style={{ background: "white" }}>
@@ -3206,7 +3137,7 @@ function SearchResultsContent() {
               <div style={{ borderTop: `1px solid ${INK}`, background: "white" }}>
                 <div className="grid grid-cols-1 lg:grid-cols-2">
                   <div style={{ borderBottom: `1px solid ${INK}`, fontFamily: MONO }}>
-                    <PanelHeader title="Agent Notes" />
+                    <PanelHeader title="Observații" />
                     <ul className="p-4 flex flex-col gap-4" style={{ background: CREAM }}>
                       {agentNotes.map(({ text, pulse }) => (
                         <li key={text} className={`flex items-start gap-2 text-[11px] uppercase font-bold${pulse ? " animate-pulse" : ""}`}>
@@ -3275,11 +3206,48 @@ function SearchResultsContent() {
           </section>
 
           {error && (
-            <section className="p-4 text-[12px] uppercase font-bold" style={{ border: `1px solid ${INK}`, background: "white", color: PINK }}>
+            <section role="alert" className="p-4 text-[12px] uppercase font-bold" style={{ border: `1px solid ${INK}`, background: "white", color: PINK }}>
               <span>&gt; {error}</span>
             </section>
           )}
 
+          <section id="oferte" className="scroll-mt-36 space-y-3" aria-label="Tipul ofertelor">
+            <div className="flex flex-wrap gap-2">
+              {(["all", "used", "new"] as const).map(kind => (
+                <button key={kind} type="button" aria-pressed={market === kind}
+                  onClick={() => { setMarket(kind); resetVisibleResults() }}
+                  className="border border-black px-4 min-h-11 text-xs font-bold"
+                  style={{ background: market === kind ? INK : "white", color: market === kind ? "white" : INK }}>
+                  {{ all: "Toate", used: "Second-hand și recondiționate", new: "Prețuri retail" }[kind]}
+                  {" · "}{matchedOffers.filter(item => kind === "all" || item.sourceKind === kind).length}
+                </button>
+              ))}
+            </div>
+            {(["used", "new"] as const).map(kind => {
+              if (market !== "all" && market !== kind) return null
+              const cheapest = new Map<string, SearchResultItem>()
+              for (const offer of matchedOffers) {
+                if (offer.sourceKind !== kind || !offer.price || offer.price <= 0 || !Number.isFinite(offer.price)) continue
+                if (offer.price < (cheapest.get(offer.source)?.price ?? Infinity)) cheapest.set(offer.source, offer)
+              }
+              if (!cheapest.size) return null
+              return <div key={kind}>
+                <p className="text-xs font-bold mb-1">{kind === "used" ? "Second-hand și recondiționate" : "Retail"} · cel mai mic preț pe sursă</p>
+                <div className="flex gap-2 overflow-x-auto">
+                  {[...cheapest.values()].sort((a,b) => a.price! - b.price!).map(offer =>
+                    <button type="button" key={offer.source} title={offer.title} onClick={() => setSelectedListing(offer)}
+                      className="shrink-0 min-h-11 border border-black/20 bg-white px-3 text-xs hover:border-black">
+                      {offer.source} · <strong>{offer.price!.toLocaleString("ro-RO")} lei</strong>
+                    </button>)}
+                </div>
+              </div>
+            })}
+            {matchedOffers.length > 0 && <p className="text-xs">Minimele pot include modele sau configurații diferite. Apasă pe un preț pentru detalii.</p>}
+            {market === "new" && !filteredResults.length && !isLoading && <p className="text-sm">Nu am găsit prețuri retail pentru filtrele actuale.</p>}
+          </section>
+          {!shownBestOffer && visibleRegularResults.length > 0 && (
+            <p className="text-sm">Scorurile sunt orientative. Verifică separat starea și autenticitatea produsului înainte de plată.</p>
+          )}
           {shownBestOffer && <RecommendationCard item={shownBestOffer} query={query} searchTier={effectiveSearchTier} isLoggedIn={isLoggedIn} conversationStatus={shownBestOffer.url ? conversationStatuses[shownBestOffer.url] : undefined} onInspect={setSelectedListing} onFeedback={handleOfferFeedback} />}
           {!isLoading && comparisonReference && !isLikelyVehicleSearch(query) && (
             <BuyingComparison reference={comparisonReference} candidates={comparisonCandidates} onInspect={setSelectedListing} />
@@ -3302,14 +3270,15 @@ function SearchResultsContent() {
               </div>
             </section>
           )}
-          {isLikelyVehicleSearch(query) && <CarBuyerJourney query={query} results={filteredResults} />}
+          <div hidden={market === "new"} id="facebook" className="scroll-mt-36"><FacebookComparison key={query} query={query} reference={comparisonReference} /></div>
+          {market !== "new" && isLikelyVehicleSearch(query) && <CarBuyerJourney query={query} results={filteredResults} />}
           <VehicleCompareTray items={activeComparedListings} onRemove={toggleComparedListing} onInspect={setSelectedListing} />
 
           {/* Results + Insights */}
           <div className="flex flex-col xl:flex-row gap-6 items-start">
             <div className="flex-1 w-full min-w-0">
               <div className="flex flex-wrap justify-between items-end gap-3 mb-4 px-1">
-                <h2 className="text-[14px] font-bold uppercase">Oferte de pe marketplace-uri și produse recondiționate</h2>
+                <h2 className="text-[14px] font-bold uppercase">{market === "new" ? "Prețuri retail" : "Oferte second-hand și recondiționate"}</h2>
                 <label className="flex max-w-full items-center gap-2 text-xs">
                   Sortare
                   <select className="min-h-11 min-w-0 max-w-full border border-black bg-white px-2 font-bold" value={sort} onChange={event => updateSort(event.target.value)}>
@@ -3317,7 +3286,7 @@ function SearchResultsContent() {
                   </select>
                 </label>
               </div>
-              {usedRegularResults.length ? (
+              {market === "new" ? null : usedRegularResults.length ? (
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     {visibleUsedResults.map((item) => (
@@ -3426,7 +3395,19 @@ function SearchResultsContent() {
         </div>
       </main>}
 
-      {!needsStart && <BottomBar />}
+      {query && !needsStart && !isLoading && !showLoader && (
+        <nav aria-label="Navigare rezultate" className="fixed inset-x-0 bottom-0 z-40 flex justify-center border-t border-black bg-white pb-[env(safe-area-inset-bottom)] text-xs font-bold">
+          <div className="flex w-full max-w-2xl items-stretch justify-around [&>*]:flex [&>*]:min-h-12 [&>*]:items-center [&>*]:px-1 [&>*]:hover:underline">
+            <a href="#oferte">Oferte ({filteredResults.length})</a>
+            <button type="button" onClick={() => {
+              setFiltersOpen(true)
+              requestAnimationFrame(() => { const heading = document.getElementById("filtre"); heading?.focus({ preventScroll: true }); heading?.scrollIntoView() })
+            }}>Filtre</button>
+            <a onClick={() => setMarket("used")} href="#facebook">Facebook</a>
+            <a href="#surse" onClick={() => setSearchReportOpen(true)}>Surse</a>
+          </div>
+        </nav>
+      )}
     </div>
   )
 }

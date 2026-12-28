@@ -313,7 +313,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (apiPath === "/api/deals" || apiPath.startsWith("/api/deals/") || apiPath === "/api/whatsapp/send" || apiPath === "/api/conversations" || apiPath.startsWith("/api/conversations/")) {
+  if (apiPath === "/api/muse/discover" || apiPath === "/api/deals" || apiPath.startsWith("/api/deals/") || apiPath === "/api/whatsapp/send" || apiPath === "/api/conversations" || apiPath.startsWith("/api/conversations/")) {
     const parsed = req.method === "POST" || req.method === "PATCH" ? await readJsonBody(req) : null;
     if (parsed?.error) { sendJson(res, parsed.error.includes("large") ? 413 : 400, { error: parsed.error }); return; }
     const response = await worker.fetch(new Request(url, {

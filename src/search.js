@@ -1,5 +1,5 @@
 import { fetchScrape } from "./scrape-transport.js";
-import { isCollectionCandidate } from "./aggregate.js";
+import { createCollectionPredicate } from "./aggregate.js";
 import { uniqueListings } from "./listing-identity.js";
 import { isChallengeHtml, extractionOutcome, scrapeError } from "./scrape-outcome.js";
 import { buildListingSchema } from "./schema.js";
@@ -10,7 +10,7 @@ import { parseVintedMarkdown } from "./parsers/vinted.js";
 import { extractNichidutaCards, parseNichidutaPrices } from "./parsers/nichiduta.js";
 import { parseAltexSearchJson } from "./parsers/retail.js";
 import { parseSiteHtml } from "./site-html-parser.js";
-import { getQueryBrandTerms } from "./relevance.js";
+import { getQueryBrandTerms, petForms, conflictsWithPetSpecies } from "./relevance.js";
 import { buildAbortSignal } from "./abort.js";
 import { normalizeCapacityTerms, normalizeMarketplaceQuery, normalizeModelTerms } from "./query-normalization.js";
 import { normalizeSearchProvider } from "./provider-options.js";
@@ -79,6 +79,8 @@ function tokenMatchesQueryToken(titleTokens, queryToken) {
     return false;
   }
 
+  const forms = petForms(queryToken);
+  if (forms) return forms.some(form => titleTokens.includes(form));
   for (const titleToken of titleTokens) {
     if (titleToken === queryToken) {
       return true;
@@ -111,9 +113,11 @@ export function filterRelevantItems(items, query) {
     });
   }
 
+  const petQuery = queryTokens.some(petForms) ? new Set(queryTokens) : null;
   const requiredNumberTokens = queryTokens.filter((token) => /^\d+$/.test(token));
   return items.filter((item) => {
     const titleTokens = tokenize(item.title || "");
+    if (petQuery && conflictsWithPetSpecies(petQuery, new Set(titleTokens))) return false;
     if (requiredNumberTokens.some((token) => !titleTokens.includes(token))) {
       return false;
     }
@@ -128,6 +132,8 @@ export function filterRelevantItems(items, query) {
 
 function getDirectFetchHeaderProfiles(url) {
   const origin = new URL(url).origin;
+  // HORNBACH returns the server-rendered catalog for a plain HTML request.
+  if (origin === "https://www.hornbach.ro") return [{ accept: "text/html" }];
   const commonHeaders = {
     accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
     "accept-language": "ro-RO,ro;q=0.9,en-US;q=0.8,en;q=0.7",
@@ -501,8 +507,9 @@ export async function runSearch({ provider, site, query, limit, maxPages, signal
 
   const candidateLimit = Math.min(250, Math.max(pageSize, effectiveLimit, 100));
   const eligibility = new WeakMap();
+  const isCandidate = createCollectionPredicate(marketplaceQuery, condition, allowAdult);
   const qualifies = item => {
-    if (!eligibility.has(item)) eligibility.set(item, isCollectionCandidate(item, marketplaceQuery, condition, allowAdult));
+    if (!eligibility.has(item)) eligibility.set(item, isCandidate(item));
     return eligibility.get(item);
   };
   const qualifiedCount = items => items.filter(qualifies).length;

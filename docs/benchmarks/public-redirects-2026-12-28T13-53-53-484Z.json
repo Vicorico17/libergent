@@ -1,0 +1,1331 @@
+{
+  "startedAt": "2026-12-28T13:53:53.484Z",
+  "finishedAt": "2026-12-28T13:54:06.646Z",
+  "methodology": "Merged local evidence. Only prior redirect rows were rechecked. Up to two public HTTPS redirects per site on exact registry apex or www only, query and route allowlist, no cookies, credentials, retries or challenge handling. Concurrency 3, 10s total per domain. Other results unchanged from baseline.",
+  "inventory": 117,
+  "attempted": 116,
+  "counts": {
+    "eligible": 38,
+    "blocked": 23,
+    "no_eligible": 6,
+    "empty": 2,
+    "timeout": 6,
+    "http_error": 18,
+    "parser_failure": 7,
+    "redirect_declined": 9,
+    "invalid_response": 1,
+    "price_requires_second_request": 1,
+    "dns_error": 4,
+    "transport_error": 1,
+    "skipped": 1
+  },
+  "rows": [
+    {
+      "domain": "autovit.ro",
+      "registry": "active",
+      "strategy": "direct-html-local",
+      "query": "bmw x5",
+      "outcome": "eligible",
+      "requests": 2,
+      "http": 200,
+      "statuses": [
+        308,
+        200
+      ],
+      "raw": 64,
+      "matched": 32,
+      "eligible": 32,
+      "ms": 1213
+    },
+    {
+      "domain": "bestauto.ro",
+      "registry": "active",
+      "strategy": "direct-html-local",
+      "query": "bmw x5",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 67
+    },
+    {
+      "domain": "olx.ro",
+      "registry": "active",
+      "strategy": "direct-html-local",
+      "query": "iphone 15 pro",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 52,
+      "matched": 38,
+      "eligible": 6,
+      "ms": 1593
+    },
+    {
+      "domain": "vinted.ro",
+      "registry": "active",
+      "strategy": "direct-html-local",
+      "query": "iphone 15 pro",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 96,
+      "matched": 85,
+      "eligible": 14,
+      "ms": 737
+    },
+    {
+      "domain": "flip.ro",
+      "registry": "active",
+      "strategy": "direct-html-local",
+      "query": "iphone 15 pro",
+      "outcome": "no_eligible",
+      "http": 200,
+      "raw": 32,
+      "matched": 5,
+      "eligible": 0,
+      "ms": 678
+    },
+    {
+      "domain": "klap.ro",
+      "registry": "active",
+      "strategy": "direct-html-local",
+      "query": "iphone 15 pro",
+      "outcome": "eligible",
+      "requests": 2,
+      "http": 200,
+      "statuses": [
+        302,
+        200
+      ],
+      "raw": 14,
+      "matched": 14,
+      "eligible": 3,
+      "ms": 3071
+    },
+    {
+      "domain": "lajumate.ro",
+      "registry": "active",
+      "strategy": "direct-html-local",
+      "query": "iphone 15 pro",
+      "outcome": "eligible",
+      "requests": 2,
+      "http": 200,
+      "statuses": [
+        301,
+        200
+      ],
+      "raw": 5,
+      "matched": 4,
+      "eligible": 2,
+      "ms": 663
+    },
+    {
+      "domain": "okazii.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-local",
+      "query": "iphone 15 pro",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 34
+    },
+    {
+      "domain": "publi24.ro",
+      "registry": "active",
+      "strategy": "direct-html-local",
+      "query": "iphone 15 pro",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 23,
+      "matched": 16,
+      "eligible": 3,
+      "ms": 220
+    },
+    {
+      "domain": "anuntul.ro",
+      "registry": "active",
+      "strategy": "direct-html-local",
+      "query": "iphone 15 pro",
+      "outcome": "no_eligible",
+      "http": 200,
+      "raw": 50,
+      "matched": 8,
+      "eligible": 0,
+      "ms": 510
+    },
+    {
+      "domain": "price.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "iphone 15 pro",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 37
+    },
+    {
+      "domain": "compari.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "iphone 15 pro",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 54
+    },
+    {
+      "domain": "shopmania.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "iphone 15 pro",
+      "outcome": "no_eligible",
+      "http": 200,
+      "raw": 40,
+      "matched": 34,
+      "eligible": 0,
+      "ms": 310
+    },
+    {
+      "domain": "emag.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "iphone 15 pro",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 60,
+      "matched": 6,
+      "eligible": 2,
+      "ms": 821
+    },
+    {
+      "domain": "evomag.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "iphone 15 pro",
+      "outcome": "empty",
+      "http": 200,
+      "raw": 0,
+      "ms": 1508
+    },
+    {
+      "domain": "pcgarage.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "iphone 15 pro",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 36
+    },
+    {
+      "domain": "altex.ro",
+      "registry": "experimental",
+      "strategy": "direct-json-retail",
+      "query": "iphone 15",
+      "outcome": "timeout",
+      "ms": 10003
+    },
+    {
+      "domain": "mediagalaxy.ro",
+      "registry": "experimental",
+      "strategy": "direct-json-retail",
+      "query": "iphone 16",
+      "outcome": "timeout",
+      "ms": 10016
+    },
+    {
+      "domain": "bricodepot.ro",
+      "registry": "experimental",
+      "strategy": "direct-json-retail",
+      "query": "bormasina bosch",
+      "outcome": "timeout",
+      "ms": 10002
+    },
+    {
+      "domain": "flanco.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "iphone 15 pro",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 62
+    },
+    {
+      "domain": "cel.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "ssd samsung 1tb",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 60,
+      "matched": 14,
+      "eligible": 14,
+      "ms": 1531
+    },
+    {
+      "domain": "sizeer.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "adidas samba",
+      "outcome": "http_error",
+      "http": 500,
+      "ms": 515
+    },
+    {
+      "domain": "epantofi.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "adidas samba",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 72,
+      "matched": 72,
+      "eligible": 53,
+      "ms": 2450
+    },
+    {
+      "domain": "fashiondays.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "adidas samba",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 90,
+      "matched": 90,
+      "eligible": 90,
+      "ms": 832
+    },
+    {
+      "domain": "zalando.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "adidas samba",
+      "outcome": "parser_failure",
+      "http": 200,
+      "raw": 0,
+      "ms": 288
+    },
+    {
+      "domain": "aboutyou.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "adidas samba",
+      "outcome": "parser_failure",
+      "http": 200,
+      "raw": 0,
+      "ms": 202
+    },
+    {
+      "domain": "answear.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "adidas samba",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 512
+    },
+    {
+      "domain": "modivo.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "adidas samba",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 72,
+      "matched": 72,
+      "eligible": 72,
+      "ms": 1913
+    },
+    {
+      "domain": "ikea.com",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "canapea extensibila",
+      "outcome": "parser_failure",
+      "http": 200,
+      "raw": 0,
+      "ms": 228
+    },
+    {
+      "domain": "jysk.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "canapea extensibila",
+      "outcome": "no_eligible",
+      "http": 200,
+      "raw": 1,
+      "matched": 0,
+      "eligible": 0,
+      "ms": 651
+    },
+    {
+      "domain": "mobexpert.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "canapea extensibila",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 24,
+      "matched": 14,
+      "eligible": 13,
+      "ms": 460
+    },
+    {
+      "domain": "dedeman.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "bormasina bosch",
+      "outcome": "redirect_declined",
+      "requests": 1,
+      "http": 302,
+      "statuses": [
+        302
+      ],
+      "reason": "unapproved_parameters",
+      "ms": 562
+    },
+    {
+      "domain": "leroymerlin.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "bormasina bosch",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 288
+    },
+    {
+      "domain": "hornbach.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "bormasina bosch",
+      "outcome": "http_error",
+      "http": 404,
+      "ms": 173
+    },
+    {
+      "domain": "decathlon.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "bicicleta mtb",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 61
+    },
+    {
+      "domain": "sportvision.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "adidas",
+      "outcome": "no_eligible",
+      "http": 200,
+      "raw": 1,
+      "matched": 0,
+      "eligible": 0,
+      "ms": 478
+    },
+    {
+      "domain": "intersport.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "adidas",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 122
+    },
+    {
+      "domain": "f64.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "camera foto sony",
+      "outcome": "invalid_response",
+      "http": 200,
+      "ms": 4195
+    },
+    {
+      "domain": "photosetup.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "sony a7",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 16,
+      "matched": 16,
+      "eligible": 9,
+      "ms": 712
+    },
+    {
+      "domain": "soundcreation.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "chitara electrica",
+      "outcome": "no_eligible",
+      "http": 200,
+      "raw": 1,
+      "matched": 0,
+      "eligible": 0,
+      "ms": 838
+    },
+    {
+      "domain": "mcmusic.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "chitara electrica",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 30,
+      "matched": 26,
+      "eligible": 19,
+      "ms": 1958
+    },
+    {
+      "domain": "carturesti.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "harry potter",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 56
+    },
+    {
+      "domain": "libris.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "harry potter",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 16,
+      "matched": 16,
+      "eligible": 13,
+      "ms": 375
+    },
+    {
+      "domain": "forit.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "ssd samsung 1tb",
+      "outcome": "eligible",
+      "requests": 2,
+      "http": 200,
+      "statuses": [
+        301,
+        200
+      ],
+      "raw": 13,
+      "matched": 13,
+      "eligible": 13,
+      "ms": 608
+    },
+    {
+      "domain": "zooplus.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "royal canin",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 48,
+      "matched": 48,
+      "eligible": 48,
+      "ms": 640
+    },
+    {
+      "domain": "epiesa.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "filtru ulei",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 1,
+      "matched": 1,
+      "eligible": 1,
+      "ms": 70
+    },
+    {
+      "domain": "petmax.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "hrana caine",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 34,
+      "matched": 24,
+      "eligible": 24,
+      "ms": 1582
+    },
+    {
+      "domain": "animax.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "hrana caine",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 34,
+      "matched": 34,
+      "eligible": 34,
+      "ms": 509
+    },
+    {
+      "domain": "regatuljocurilor.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "joc de societate",
+      "outcome": "parser_failure",
+      "http": 200,
+      "raw": 0,
+      "ms": 990
+    },
+    {
+      "domain": "thehome.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "canapea extensibila",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 24,
+      "matched": 24,
+      "eligible": 24,
+      "ms": 417
+    },
+    {
+      "domain": "noriel.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "lego",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 53
+    },
+    {
+      "domain": "nichiduta.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "carucior sport",
+      "outcome": "price_requires_second_request",
+      "http": 200,
+      "raw": 60,
+      "ms": 158
+    },
+    {
+      "domain": "bebetei.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "carucior copii",
+      "outcome": "redirect_declined",
+      "requests": 1,
+      "http": 301,
+      "statuses": [
+        301
+      ],
+      "reason": "external_host",
+      "ms": 36
+    },
+    {
+      "domain": "notino.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "parfum dama",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 31
+    },
+    {
+      "domain": "douglas.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "parfum dama",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 89
+    },
+    {
+      "domain": "sephora.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "parfum dama",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 92
+    },
+    {
+      "domain": "petmart.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "hrana caine",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 13,
+      "matched": 3,
+      "eligible": 3,
+      "ms": 646
+    },
+    {
+      "domain": "redgoblin.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "joc de societate",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 24,
+      "matched": 21,
+      "eligible": 14,
+      "ms": 406
+    },
+    {
+      "domain": "bricksdepot.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "lego",
+      "outcome": "dns_error",
+      "ms": 14
+    },
+    {
+      "domain": "ccc.eu",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "adidas samba",
+      "outcome": "redirect_declined",
+      "requests": 1,
+      "http": 302,
+      "statuses": [
+        302
+      ],
+      "reason": "unapproved_path",
+      "ms": 164
+    },
+    {
+      "domain": "deichmann.com",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "pantofi sport",
+      "outcome": "http_error",
+      "http": 404,
+      "ms": 1022
+    },
+    {
+      "domain": "jdsports.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "adidas samba",
+      "outcome": "http_error",
+      "http": 404,
+      "ms": 568
+    },
+    {
+      "domain": "footshop.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "adidas samba",
+      "outcome": "redirect_declined",
+      "requests": 2,
+      "http": 302,
+      "statuses": [
+        301,
+        302
+      ],
+      "reason": "unapproved_path",
+      "ms": 224
+    },
+    {
+      "domain": "buzzsneakers.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "adidas samba",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 15,
+      "matched": 13,
+      "eligible": 12,
+      "ms": 590
+    },
+    {
+      "domain": "sneakerindustry.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "adidas samba",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 12,
+      "matched": 12,
+      "eligible": 3,
+      "ms": 409
+    },
+    {
+      "domain": "fashionhouse.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "pantofi",
+      "outcome": "http_error",
+      "requests": 2,
+      "http": 404,
+      "statuses": [
+        301,
+        404
+      ],
+      "ms": 268
+    },
+    {
+      "domain": "modlet.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "pantofi sport dama",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 69,
+      "matched": 69,
+      "eligible": 32,
+      "ms": 620
+    },
+    {
+      "domain": "somproduct.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "canapea extensibila",
+      "outcome": "timeout",
+      "ms": 10001
+    },
+    {
+      "domain": "bonami.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "canapea extensibila",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 24,
+      "matched": 24,
+      "eligible": 4,
+      "ms": 752
+    },
+    {
+      "domain": "xxxlutz.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "canapea extensibila",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 41
+    },
+    {
+      "domain": "mezoni.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "canapea extensibila",
+      "outcome": "parser_failure",
+      "http": 200,
+      "raw": 0,
+      "ms": 99
+    },
+    {
+      "domain": "kondela.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "canapea extensibila",
+      "outcome": "eligible",
+      "requests": 2,
+      "http": 200,
+      "statuses": [
+        301,
+        200
+      ],
+      "raw": 61,
+      "matched": 60,
+      "eligible": 60,
+      "ms": 1757
+    },
+    {
+      "domain": "dormeo.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "saltea",
+      "outcome": "http_error",
+      "http": 404,
+      "ms": 874
+    },
+    {
+      "domain": "mathaus.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "bormasina bosch",
+      "outcome": "blocked",
+      "requests": 2,
+      "http": 403,
+      "statuses": [
+        301,
+        403
+      ],
+      "ms": 62
+    },
+    {
+      "domain": "ambient.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "bormasina bosch",
+      "outcome": "http_error",
+      "requests": 2,
+      "http": 404,
+      "statuses": [
+        301,
+        404
+      ],
+      "ms": 88
+    },
+    {
+      "domain": "arabesque.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "bormasina bosch",
+      "outcome": "blocked",
+      "requests": 2,
+      "http": 403,
+      "statuses": [
+        301,
+        403
+      ],
+      "ms": 53
+    },
+    {
+      "domain": "ferex.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "bormasina bosch",
+      "outcome": "http_error",
+      "requests": 2,
+      "http": 404,
+      "statuses": [
+        301,
+        404
+      ],
+      "ms": 1467
+    },
+    {
+      "domain": "miculmester.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "bormasina bosch",
+      "outcome": "http_error",
+      "http": 404,
+      "ms": 333
+    },
+    {
+      "domain": "scule.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "bormasina bosch",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 22,
+      "matched": 21,
+      "eligible": 21,
+      "ms": 1465
+    },
+    {
+      "domain": "egradini.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "masina de tuns iarba",
+      "outcome": "timeout",
+      "ms": 10000
+    },
+    {
+      "domain": "hervis.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "bicicleta mtb",
+      "outcome": "redirect_declined",
+      "requests": 1,
+      "http": 301,
+      "statuses": [
+        301
+      ],
+      "reason": "external_host",
+      "ms": 23
+    },
+    {
+      "domain": "sportisimo.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "bicicleta mtb",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 32
+    },
+    {
+      "domain": "4fstore.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "tricou",
+      "outcome": "timeout",
+      "requests": 2,
+      "http": 301,
+      "statuses": [
+        301
+      ],
+      "ms": 10015
+    },
+    {
+      "domain": "sportano.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "bicicleta mtb",
+      "outcome": "eligible",
+      "requests": 2,
+      "http": 200,
+      "statuses": [
+        301,
+        200
+      ],
+      "raw": 60,
+      "matched": 60,
+      "eligible": 1,
+      "ms": 942
+    },
+    {
+      "domain": "tenis-shop.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "racheta tenis",
+      "outcome": "dns_error",
+      "ms": 15
+    },
+    {
+      "domain": "bike24.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "bicicleta mtb",
+      "outcome": "http_error",
+      "http": 404,
+      "ms": 70
+    },
+    {
+      "domain": "playbike.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "bicicleta mtb",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 48,
+      "matched": 18,
+      "eligible": 5,
+      "ms": 401
+    },
+    {
+      "domain": "vexio.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "iphone 15 pro",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 36
+    },
+    {
+      "domain": "itgalaxy.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "lenovo v15",
+      "outcome": "parser_failure",
+      "requests": 2,
+      "http": 200,
+      "statuses": [
+        301,
+        200
+      ],
+      "raw": 0,
+      "ms": 929
+    },
+    {
+      "domain": "badabum.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "iphone 15 pro",
+      "outcome": "dns_error",
+      "ms": 49
+    },
+    {
+      "domain": "avstore.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "casti sony",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 45
+    },
+    {
+      "domain": "a2t.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "camera hikvision",
+      "outcome": "redirect_declined",
+      "requests": 1,
+      "http": 302,
+      "statuses": [
+        302
+      ],
+      "reason": "unapproved_path",
+      "ms": 204
+    },
+    {
+      "domain": "autokarma.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "anvelope 205 55 r16",
+      "outcome": "http_error",
+      "http": 404,
+      "ms": 179
+    },
+    {
+      "domain": "autodoc.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "anvelope 205 55 r16",
+      "outcome": "redirect_declined",
+      "requests": 2,
+      "http": 301,
+      "statuses": [
+        301,
+        301
+      ],
+      "reason": "external_host",
+      "ms": 157
+    },
+    {
+      "domain": "unixauto.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "anvelope 205 55 r16",
+      "outcome": "http_error",
+      "http": 404,
+      "ms": 600
+    },
+    {
+      "domain": "autohut.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "anvelope 205 55 r16",
+      "outcome": "empty",
+      "http": 200,
+      "raw": 0,
+      "ms": 97
+    },
+    {
+      "domain": "pieseauto.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "anvelope 205 55 r16",
+      "outcome": "redirect_declined",
+      "requests": 1,
+      "http": 302,
+      "statuses": [
+        302
+      ],
+      "reason": "unapproved_path",
+      "ms": 56
+    },
+    {
+      "domain": "automag.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "anvelope 205 55 r16",
+      "outcome": "redirect_declined",
+      "requests": 1,
+      "http": 301,
+      "statuses": [
+        301
+      ],
+      "reason": "unapproved_path",
+      "ms": 24
+    },
+    {
+      "domain": "roata.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "anvelope",
+      "outcome": "dns_error",
+      "ms": 14
+    },
+    {
+      "domain": "esteto.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "parfum dama",
+      "outcome": "http_error",
+      "http": 404,
+      "ms": 42
+    },
+    {
+      "domain": "makeup.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "parfum dama",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 51,
+      "matched": 45,
+      "eligible": 1,
+      "ms": 1811
+    },
+    {
+      "domain": "farmec.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "parfum dama",
+      "outcome": "http_error",
+      "http": 404,
+      "ms": 509
+    },
+    {
+      "domain": "drmax.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "sampon",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 33
+    },
+    {
+      "domain": "helpnet.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "sampon",
+      "outcome": "blocked",
+      "http": 403,
+      "ms": 97
+    },
+    {
+      "domain": "springfarma.com",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "sampon",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 6,
+      "matched": 3,
+      "eligible": 3,
+      "ms": 2368
+    },
+    {
+      "domain": "elefant.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "harry potter",
+      "outcome": "http_error",
+      "http": 503,
+      "ms": 199
+    },
+    {
+      "domain": "epetshop.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "hrana caine",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 33,
+      "matched": 24,
+      "eligible": 24,
+      "ms": 1711
+    },
+    {
+      "domain": "petguru.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "hrana caine",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 23,
+      "matched": 22,
+      "eligible": 13,
+      "ms": 697
+    },
+    {
+      "domain": "bookzone.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "harry potter",
+      "outcome": "parser_failure",
+      "http": 200,
+      "raw": 0,
+      "ms": 392
+    },
+    {
+      "domain": "nemira.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "dune",
+      "outcome": "eligible",
+      "requests": 2,
+      "http": 200,
+      "statuses": [
+        301,
+        200
+      ],
+      "raw": 12,
+      "matched": 12,
+      "eligible": 12,
+      "ms": 357
+    },
+    {
+      "domain": "librarie.net",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "harry potter",
+      "outcome": "http_error",
+      "http": 404,
+      "ms": 529
+    },
+    {
+      "domain": "pravaliacucarti.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "harry potter",
+      "outcome": "http_error",
+      "requests": 2,
+      "http": 404,
+      "statuses": [
+        301,
+        404
+      ],
+      "ms": 60
+    },
+    {
+      "domain": "okian.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "harry potter",
+      "outcome": "transport_error",
+      "ms": 51
+    },
+    {
+      "domain": "zeedo.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "chitara electrica",
+      "outcome": "http_error",
+      "http": 404,
+      "ms": 100
+    },
+    {
+      "domain": "senia.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "chitara electrica",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 13,
+      "matched": 12,
+      "eligible": 3,
+      "ms": 1001
+    },
+    {
+      "domain": "thomann.de",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "query": "yamaha p-45",
+      "outcome": "eligible",
+      "http": 200,
+      "raw": 10,
+      "matched": 6,
+      "eligible": 5,
+      "ms": 317
+    },
+    {
+      "domain": "musicshop.ro",
+      "registry": "experimental",
+      "strategy": "direct-html-retail",
+      "outcome": "skipped",
+      "reason": "previous validation found a domain for sale"
+    }
+  ],
+  "baseline": "public-sources-2026-12-28T13-53-07-418Z.json",
+  "rechecked": 24,
+  "secondPassRequests": 41
+}

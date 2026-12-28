@@ -11,6 +11,9 @@ function encodeSearchText(value) {
 }
 
 const VERIFIED_RETAIL_SEARCH_URLS = {
+  "librarie.net": query => "https://www.librarie.net/cautare-rezultate.php?t=" + encodeSearchText(query),
+  "gymbeam.ro": query => "https://gymbeam.ro/catalogsearch/result/?q=" + encodeSearchText(query),
+  "electronic-star.ro": query => "https://www.electronic-star.ro/index.php?cl=search&searchparam=" + encodeSearchText(query),
   "scule.ro": (query) => `https://www.scule.ro/?searchword=${encodeSearchText(query)}&search=1`,
   "nichiduta.ro": (query) => `https://www.nichiduta.ro/cauta?q=${encodeSearchText(query)}`,
   // Noriel's catalog endpoint renders product cards; its Magento-style
@@ -114,7 +117,9 @@ export const FREE_DEFAULT_SITE_KEYS = [
 ];
 
 export const FREE_CAR_SITE_KEYS = ["autovit.ro", "bestauto.ro"];
-export const FREE_TECH_SITE_KEYS = ["flip.ro", "klap.ro"];
+const PHONE_SITES = ["flip.ro", "klap.ro"];
+const COMPUTER_SITES = ["pchouse.ro", "interlink.ro", "it-sh.ro"];
+export const FREE_TECH_SITE_KEYS = [...PHONE_SITES, ...COMPUTER_SITES];
 
 export const PREMIUM_CORE_SITE_KEYS = [
   "emag.ro",
@@ -152,13 +157,13 @@ export const EXPERIMENTAL_EXPANSION = {
   fashion: ["ccc.eu", "deichmann.com", "jdsports.ro", "footshop.ro", "buzzsneakers.ro", "sneakerindustry.ro", "fashionhouse.ro", "modlet.ro"],
   home: ["somproduct.ro", "bonami.ro", "xxxlutz.ro", "thehome.ro", "mezoni.ro", "kondela.ro", "dormeo.ro", "altex.ro"],
   diy: ["mathaus.ro", "ambient.ro", "arabesque.ro", "bricodepot.ro", "ferex.ro", "miculmester.ro", "scule.ro", "egradini.ro"],
-  sport: ["hervis.ro", "sportisimo.ro", "4fstore.ro", "intersport.ro", "sportano.ro", "tenis-shop.ro", "bike24.ro", "playbike.ro"],
+  sport: ["gymbeam.ro", "hervis.ro", "sportisimo.ro", "4fstore.ro", "intersport.ro", "sportano.ro", "tenis-shop.ro", "bike24.ro", "playbike.ro"],
   tech: ["vexio.ro", "forit.ro", "itgalaxy.ro", "badabum.ro", "mediagalaxy.ro", "evomag.ro", "avstore.ro", "a2t.ro"],
   auto: ["epiesa.ro", "autokarma.ro", "autodoc.ro", "unixauto.ro", "autohut.ro", "pieseauto.ro", "automag.ro", "roata.ro"],
   beauty: ["esteto.ro", "makeup.ro", "farmec.ro", "drmax.ro", "helpnet.ro", "springfarma.com", "notino.ro", "elefant.ro"],
   pet: ["epetshop.ro", "petmax.ro", "petguru.ro", "animax.ro", "petmart.ro", "zooplus.ro"],
   books: ["elefant.ro", "bookzone.ro", "nemira.ro", "librarie.net", "pravaliacucarti.ro", "okian.ro"],
-  music: ["zeedo.ro", "senia.ro", "mcmusic.ro", "soundcreation.ro", "thomann.de", "musicshop.ro"]
+  music: ["electronic-star.ro", "zeedo.ro", "senia.ro", "mcmusic.ro", "soundcreation.ro", "thomann.de", "musicshop.ro"]
 };
 export const EXPERIMENTAL_EXPANSION_SITE_KEYS = [...new Set(Object.values(EXPERIMENTAL_EXPANSION).flat())];
 
@@ -234,7 +239,7 @@ const DIY_KEYWORDS = [
   "centrală", "calorifer", "robinet", "chiuveta", "chiuvetă", "wc", "gradina", "grădină", "drujba", "drujbă"
 ];
 
-const SPORT_KEYWORDS = [
+const SPORT_KEYWORDS = ["whey", "creatina", "proteina", "proteine", "halter", "gantere", "kettlebell",
   "bicicleta", "bicicletă", "mtb", "cursiera", "cursieră", "trotineta", "trotinetă", "cort", "camping",
   "drumetie", "drumeție", "rucsac trekking", "schi", "snowboard", "pescuit", "fitness", "gantere",
   "banda alergare", "bandă alergare", "alergare", "fotbal", "baschet", "volei", "tenis", "padel",
@@ -242,11 +247,11 @@ const SPORT_KEYWORDS = [
 ];
 
 const PHOTO_KEYWORDS = ["camera foto", "aparat foto", "mirrorless", "dslr", "obiectiv foto", "obiectiv canon", "obiectiv nikon", "obiectiv sony", "trepied", "drone", "drona", "cameră video", "gopro"];
-const MUSIC_KEYWORDS = ["chitara", "chitară", "pian", "clape", "sintetizator", "tobe", "vioara", "vioară", "microfon", "amplificator", "interfata audio", "interfață audio", "boxa activa", "boxă activă", "dj controller"];
+const MUSIC_KEYWORDS = ["boxe audio", "boxe active", "boxa bluetooth", "pickup vinil", "chitara", "chitară", "pian", "clape", "sintetizator", "tobe", "vioara", "vioară", "microfon", "amplificator", "interfata audio", "interfață audio", "boxa activa", "boxă activă", "dj controller"];
 const BOOKS_KEYWORDS = ["carte", "carti", "cărți", "roman", "manual", "isbn", "manga", "comics", "benzi desenate", "joc de societate", "board game", "lego", "puzzle"];
 const BABY_KEYWORDS = ["bebelus", "bebeluș", "carucior", "cărucior", "scaun masa copii", "scăunel copii", "patut", "pătuț", "jucarii copii", "jucării copii"];
 const BEAUTY_KEYWORDS = ["parfum", "machiaj", "ruj", "fond de ten", "skincare", "crema fata", "cremă față", "cosmetice"];
-const PET_KEYWORDS = ["caine", "câine", "pisica", "pisică", "acvariu", "hrana animale", "hrană animale", "litiera", "litieră"];
+const PET_KEYWORDS = ["caini", "pisici", "royal canin", "purina", "whiskas", "caine", "câine", "pisica", "pisică", "acvariu", "hrana animale", "hrană animale", "litiera", "litieră"];
 const HOBBY_KEYWORDS = ["lego", "warhammer", "pokemon", "magic the gathering", "figurina", "figurină", "board game", "joc de societate", "puzzle"];
 
 function getCarModelPathAlias(query) {
@@ -328,7 +333,8 @@ export function isFashionQuery(query = "") {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
-  return FASHION_KEYWORDS.some((keyword) => normalized.includes(keyword.normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
+  return /\b(?:louis vuitton|bottega veneta|hermes birkin|chanel (?:classic|flap)|gucci marmont|dior saddle)\b/.test(normalized)
+    || FASHION_KEYWORDS.some((keyword) => normalized.includes(keyword.normalize("NFD").replace(/[\u0300-\u036f]/g, "")));
 }
 
 function matchesNiche(query, keywords) {
@@ -342,8 +348,14 @@ function matchesNiche(query, keywords) {
 export function isHomeQuery(query = "") { return matchesNiche(query, HOME_KEYWORDS); }
 export function isDiyQuery(query = "") { return matchesNiche(query, DIY_KEYWORDS); }
 export function isSportQuery(query = "") { return matchesNiche(query, SPORT_KEYWORDS); }
-export function isPhotoQuery(query = "") { return matchesNiche(query, PHOTO_KEYWORDS); }
-export function isMusicQuery(query = "") { return matchesNiche(query, MUSIC_KEYWORDS); }
+export function isPhotoQuery(query = "") {
+  return matchesNiche(query, PHOTO_KEYWORDS) ||
+    /\b(?:sony\s+(?:alpha\s*)?a[1679]\d*[a-z]*|canon\s+eos|nikon\s+z\s*\d+\w*|fujifilm\s+x[- ]?[a-z]\d+\w*|leica\s+[qm]\d+\w*)\b/i.test(query);
+}
+export function isMusicQuery(query = "") {
+  return matchesNiche(query, MUSIC_KEYWORDS) ||
+    /\b(?:sennheiser\s+hd\s*\d+|yamaha\s+(?:p|psr|clp)[ -]?\d+|fender\s+(?:stratocaster|telecaster)|gibson\s+les paul)\b/i.test(query);
+}
 export function isBooksQuery(query = "") { return matchesNiche(query, BOOKS_KEYWORDS); }
 export function isBabyQuery(query = "") { return matchesNiche(query, BABY_KEYWORDS); }
 export function isBeautyQuery(query = "") { return matchesNiche(query, BEAUTY_KEYWORDS); }
@@ -351,7 +363,7 @@ export function isPetQuery(query = "") { return matchesNiche(query, PET_KEYWORDS
 export function isHobbyQuery(query = "") { return matchesNiche(query, HOBBY_KEYWORDS); }
 
 export function getPremiumSiteKeys(query = "") {
-  return [
+  const selected = [
     ...PREMIUM_CORE_SITE_KEYS,
     ...(isFashionQuery(query) ? PREMIUM_FASHION_SITE_KEYS : []),
     ...(isHomeQuery(query) ? PREMIUM_HOME_SITE_KEYS : []),
@@ -361,8 +373,11 @@ export function getPremiumSiteKeys(query = "") {
     ...(isMusicQuery(query) ? PREMIUM_MUSIC_SITE_KEYS : []),
     ...(isBooksQuery(query) ? PREMIUM_BOOKS_SITE_KEYS : []),
     ...(isBabyQuery(query) ? PREMIUM_BABY_SITE_KEYS : []), ...(isBeautyQuery(query) ? PREMIUM_BEAUTY_SITE_KEYS : []), ...(isPetQuery(query) ? PREMIUM_PET_SITE_KEYS : []), ...(isHobbyQuery(query) ? PREMIUM_HOBBY_SITE_KEYS : []),
-    ...(isFashionQuery(query) ? EXPERIMENTAL_EXPANSION.fashion : []), ...(isHomeQuery(query) ? EXPERIMENTAL_EXPANSION.home : []), ...(isDiyQuery(query) ? EXPERIMENTAL_EXPANSION.diy : []), ...(isSportQuery(query) ? EXPERIMENTAL_EXPANSION.sport : []), ...(isPhotoQuery(query) || isRefurbishedTechQuery(query) ? EXPERIMENTAL_EXPANSION.tech : []), ...(isCarQuery(query) ? EXPERIMENTAL_EXPANSION.auto : []), ...(isBeautyQuery(query) ? EXPERIMENTAL_EXPANSION.beauty : []), ...(isPetQuery(query) ? EXPERIMENTAL_EXPANSION.pet : []), ...(isBooksQuery(query) ? EXPERIMENTAL_EXPANSION.books : []), ...(isMusicQuery(query) ? EXPERIMENTAL_EXPANSION.music : [])
+    ...(isFashionQuery(query) ? EXPERIMENTAL_EXPANSION.fashion : []), ...(isHomeQuery(query) ? EXPERIMENTAL_EXPANSION.home : []), ...(isDiyQuery(query) ? EXPERIMENTAL_EXPANSION.diy : []), ...(isSportQuery(query) ? EXPERIMENTAL_EXPANSION.sport : []), ...(isPhotoQuery(query) || isRefurbishedTechQuery(query) || /\b(?:ssd|nvme|rtx|radeon|ryzen|thinkpad|elitebook|monitor|router|playstation|ps5|xbox|ddr[45])\b/i.test(query) ? EXPERIMENTAL_EXPANSION.tech : []), ...(isCarQuery(query) ? EXPERIMENTAL_EXPANSION.auto : []), ...(isBeautyQuery(query) ? EXPERIMENTAL_EXPANSION.beauty : []), ...(isPetQuery(query) ? EXPERIMENTAL_EXPANSION.pet : []), ...(isBooksQuery(query) ? EXPERIMENTAL_EXPANSION.books : []), ...(isMusicQuery(query) ? EXPERIMENTAL_EXPANSION.music : [])
   ];
+  // Keep the historical registry entry for diagnostics, never send buyer
+  // searches to a previously parked domain through automatic routing.
+  return [...new Set(selected)].filter(key => key !== "musicshop.ro");
 }
 
 function createCategoryRetailer({ key, label, priority, searchUrl, focus, listingHosts = [] }) {
@@ -393,6 +408,21 @@ function createCategoryRetailer({ key, label, priority, searchUrl, focus, listin
 }
 
 export const SITES = {
+  ...Object.fromEntries([
+    ["interlink.ro", "Interlink", "https://www.interlink.ro/index.php?route=product/search&search="],
+    ["it-sh.ro", "IT-SH", "https://it-sh.ro/?post_type=product&s="]
+  ].map(([key, label, prefix]) => [key, {
+    ...createCategoryRetailer({ key, label, priority: 13, focus: "second-hand computers",
+      searchUrl: query => prefix + encodeSearchText(query) }),
+    defaultCondition: "Folosit"
+  }])),
+  "pchouse.ro": {
+    ...createCategoryRetailer({
+      key: "pchouse.ro", label: "PC House", priority: 12, focus: "refurbished computers",
+      searchUrl: query => "https://www.pchouse.ro/catalogsearch/result/?q=" + encodeSearchText(query)
+    }),
+    defaultCondition: "Recondiționat"
+  },
   "autovit.ro": {
     key: "autovit.ro",
     label: "Autovit",
@@ -1154,7 +1184,7 @@ export const SITES = {
     }),
     createCategoryRetailer({
       key: "hornbach.ro", label: "HORNBACH", priority: 28, focus: "DIY, tools, and home improvement",
-      searchUrl: (query) => `https://www.hornbach.ro/cauta/?q=${encodeSearchText(query)}`
+      searchUrl: (query) => `https://www.hornbach.ro/s/${encodeSearchText(query)}?isInitialRequest=false`
     }),
     createCategoryRetailer({
       key: "decathlon.ro", label: "Decathlon", priority: 29, focus: "sports and outdoor",
@@ -1244,7 +1274,7 @@ export const SITES = {
 
 const SITE_NICHE_KEYS = new Map([
   ["marketplaces", ["olx.ro", "vinted.ro", "lajumate.ro", "okazii.ro", "publi24.ro", "anuntul.ro", "price.ro", "shopmania.ro", "compari.ro"]],
-  ["tech", ["flip.ro", "klap.ro", "emag.ro", "evomag.ro", "cel.ro", "pcgarage.ro", "flanco.ro", "altex.ro"]],
+  ["tech", [...COMPUTER_SITES, "flip.ro", "klap.ro", "emag.ro", "evomag.ro", "cel.ro", "pcgarage.ro", "flanco.ro", "altex.ro"]],
   ["automotive", ["autovit.ro", "bestauto.ro"]],
   ["fashion", PREMIUM_FASHION_SITE_KEYS],
   ["home", PREMIUM_HOME_SITE_KEYS],
@@ -1303,7 +1333,8 @@ export function getSiteKeysForAllSearch(query) {
     ];
   }
   const conditionalSiteKeys = [
-    ...(isRefurbishedTechQuery(query) ? FREE_TECH_SITE_KEYS : [])
+    ...(isRefurbishedTechQuery(query) ? PHONE_SITES : []),
+    ...(/\b(?:laptop(?:uri)?|notebook|thinkpad|elitebook|probook|latitude|optiplex|thinkcentre|workstation|desktop|mini pc|calculator)\b/i.test(query) ? COMPUTER_SITES : [])
   ];
   return [...conditionalSiteKeys, ...FREE_DEFAULT_SITE_KEYS];
 }

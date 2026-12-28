@@ -88,11 +88,18 @@ function splitGridItems(html) {
 }
 
 function parseGridItem(card) {
-  const linkMatch = card.match(/<a[^>]+href="([^"]*\/items\/[^"]+)"[^>]*title="([^"]*)"[^>]*>/i);
+  // Current overlays use aria-labelledby and put the localized offer on the
+  // image. Match the item link independently of title and attribute order.
+  const link = card.match(/<a\b[^>]*\shref="(?:https:\/\/(?:www\.)?vinted\.ro)?\/items\/\d+[^"]*"[^>]*>/i)?.[0];
+  if (!link) return null;
+  const href = link.match(/\shref="([^"]+)"/i)?.[1];
+  const path = cleanText(href).split(/[?#]/)[0];
+  if (!/^(?:https:\/\/(?:www\.)?vinted\.ro)?\/items\/\d+(?:-[^/\\\s]+)?\/?$/i.test(path)) return null;
+  const title = link.match(/\stitle="([^"]*)"/i)?.[1];
   const imageUrl = extractImageCandidate(card);
   const imageAltMatch = card.match(/<img[^>]+alt="([^"]*)"[^>]*>/i);
-  const rawLabel = cleanText(linkMatch?.[2] || imageAltMatch?.[1] || "");
-  const url = toAbsoluteUrl(linkMatch?.[1] || "");
+  const rawLabel = cleanText([title, imageAltMatch?.[1]].find(label => label && parsePriceFromLabel(label)));
+  const url = toAbsoluteUrl(path);
 
   if (!rawLabel || !url) {
     return null;

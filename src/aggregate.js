@@ -3,7 +3,7 @@ import { productCondition } from "./product-condition.js";
 
 import { isAdultProductQuery, isPornographicQuery } from "./search-policy.js";
 import { normalizeListing } from "./normalize.js";
-import { classifyListingIntent, getQueryBrandTerms, tokenize } from "./relevance.js";
+import { createListingClassifier, getQueryBrandTerms, tokenize } from "./relevance.js";
 import { classifyMarketSegment, classifyOfferKind, canCompareRetailOffers, configurationKey } from "./market-segment.js";
 import { understandMarketplaceQuery } from "./query-understanding.js";
 import { buildListingProximity, publicViewerLocation, resolveViewerLocation } from "./location-intelligence.js";
@@ -1047,16 +1047,31 @@ function isBlockedMarketplaceResult(result) {
 // Collection uses the same eligibility rules as final aggregation, while
 // retaining secondary matches for the accessory/repair sections.
 export function classifyCollectedListing(item, query) {
-  const normalized = normalizeListing(item);
-  return classifyListingIntent({ ...normalized, marketType: classifyMarketSegment(normalized), offerKind: classifyOfferKind(normalized) }, query);
+  return classifyCollected(item, createListingClassifier(query));
 }
 
-export function isCollectionCandidate(item, query, condition = "any", allowAdult = false) {
+function classifyCollected(item, classify) {
+  const normalized = normalizeListing(item);
+  return classify({ ...normalized, marketType: classifyMarketSegment(normalized), offerKind: classifyOfferKind(normalized) });
+}
+
+function permittedListing(item, allowAdult) {
   const text = JSON.stringify(item);
-  if (isPornographicQuery(text) || (!allowAdult && isAdultProductQuery(text))) return false;
-  const classified = classifyCollectedListing(item, query);
-  return classified.isRecommendedCandidate &&
-    (matchesCondition(classified, condition) || (condition === "used" && isNewProductSource(classified)));
+  return !isPornographicQuery(text) && (allowAdult || !isAdultProductQuery(text));
+}
+
+export function createCollectionPredicate(query, condition = "any", allowAdult = false) {
+  const classify = createListingClassifier(query);
+  return item => {
+    if (!permittedListing(item, allowAdult)) return false;
+    const classified = classifyCollected(item, classify);
+    return classified.isRecommendedCandidate &&
+      (matchesCondition(classified, condition) || (condition === "used" && isNewProductSource(classified)));
+  };
+}
+
+export function isCollectionCandidate(item, query, condition, allowAdult) {
+  return createCollectionPredicate(query, condition, allowAdult)(item);
 }
 
 export function aggregateMarketplaceResults(results, { condition = "any", maxPriceRon, creditBudget = null, creditsUsed = null, viewerLocation = null, requesterLocation = "", allowAdult = false } = {}) {
@@ -1072,10 +1087,11 @@ export function aggregateMarketplaceResults(results, { condition = "any", maxPri
       : result.itemCount ?? result.items.length;
     const matchedItemCount = result.itemCount ?? result.items.length;
     const queryMismatchItemCount = Math.max(0, parsedItemCount - matchedItemCount);
+    const classify = createListingClassifier(result.query);
     const classifiedItems = sortItemsByFreshness(
       result.items
-        .filter((item) => !isPornographicQuery(JSON.stringify(item)) && (allowAdult || !isAdultProductQuery(JSON.stringify(item))))
-        .map((item) => classifyCollectedListing(item, result.query))
+        .filter((item) => permittedListing(item, allowAdult))
+        .map((item) => classifyCollected(item, classify))
         .filter((item) => matchesCondition(item, condition) || (condition === "used" && isNewProductSource(item)))
     );
     const {

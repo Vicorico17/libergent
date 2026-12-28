@@ -1,3 +1,4 @@
+import { catalogParsers, parseCatalog } from "./parsers/catalogs.js";
 import { hasEmptySearchState } from "./scrape-outcome.js";
 import { parseSculeHtml } from "./parsers/scule.js";
 import { parseEpantofiHtml } from "./parsers/epantofi.js";
@@ -8,7 +9,7 @@ import { parsePubli24Html } from "./parsers/publi24.js";
 import { parseVintedHtml } from "./parsers/vinted.js";
 import { parseAutovitHtml } from "./parsers/autovit.js";
 import { parseAnuntulHtml } from "./parsers/anuntul.js";
-import { parseEmagHtml, parseEvomagHtml, parseF64Html, parseRetailHtml, parseShopManiaHtml } from "./parsers/retail.js";
+import { parsePcHouseHtml, parseAnimaxHtml, parseEmagHtml, parseEvomagHtml, parseF64Html, parseRetailHtml, parseShopManiaHtml } from "./parsers/retail.js";
 import { parseIkeaHtml } from "./parsers/ikea.js";
 import { parseBookzoneHtml } from "./parsers/bookzone.js";
 import { parseFootshopHtml } from "./parsers/footshop.js";
@@ -32,7 +33,9 @@ import { parseThomannHtml } from "./parsers/thomann.js";
 
 export function parseSiteHtml({ site, html, url, limit, query = "" }) {
   let parsed;
-  if (site.key === "lajumate.ro") {
+  if (Object.hasOwn(catalogParsers, site.key)) {
+    parsed = parseCatalog(site.key, html, limit);
+  } else if (site.key === "lajumate.ro") {
     parsed = parseLajumateHtml(html, limit);
   } else if (site.key === "okazii.ro") {
     parsed = parseOkaziiHtml(html, limit, { url });
@@ -52,6 +55,10 @@ export function parseSiteHtml({ site, html, url, limit, query = "" }) {
     parsed = parseEpantofiHtml(html, limit, { origin: new URL(url).origin });
   } else if (site.key === "emag.ro") {
     parsed = parseEmagHtml(html, limit, { origin: new URL(url).origin });
+  } else if (site.key === "animax.ro") {
+    parsed = parseAnimaxHtml(html, limit);
+  } else if (site.key === "autohut.ro" && /<div\b[^>]*class=["']gol["'][^>]*>\s*<h2>Nimic gasit in depozit pentru [^<]+<\/h2>/i.test(html)) {
+    parsed = { items: [], rawItemCount: 0, totalResults: 0, hasNextPage: false };
   } else if (site.key === "evomag.ro") {
     parsed = parseEvomagHtml(html, limit, { origin: new URL(url).origin });
   } else if (site.key === "flip.ro") {
@@ -100,6 +107,16 @@ export function parseSiteHtml({ site, html, url, limit, query = "" }) {
     parsed = parseThomannHtml(html, limit);
   } else if (site.key === "shopmania.ro") {
     parsed = parseShopManiaHtml(html, limit, { url });
+  } else if (site.key === "pchouse.ro") {
+    parsed = parsePcHouseHtml(html, limit);
+  } else if (site.key === "gymbeam.ro" || site.key === "electronic-star.ro") {
+    const pattern = site.key === "gymbeam.ro"
+      ? /^https:\/\/gymbeam\.ro\/[\w-]+\.html$/
+      : /^https:\/\/www\.electronic-star\.ro\/[\w-]+-p-\d+\.html$/;
+    const cards = parseRetailHtml(html, limit + 10, { origin: new URL(url).origin });
+    const items = cards.items.filter(item => pattern.test(item.url.split("?")[0]))
+      .slice(0, limit).map(item => ({ ...item, url: item.url.split("?")[0] }));
+    parsed = { items, rawItemCount: items.length };
   } else if (site.strategy === "direct-html-retail") {
     parsed = parseRetailHtml(html, limit, { origin: new URL(url).origin });
   } else {

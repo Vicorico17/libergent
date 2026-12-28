@@ -44,6 +44,7 @@ import { buildSourceCatalog } from "./source-catalog.js";
 import { PREMIUM_BROWSER_SITE_KEYS, PREMIUM_SITE_KEYS, SITES, getPremiumSiteKeys, getSite } from "./sites.js";
 import { getMarketplaceImageProxyTarget } from "./image-proxy.js";
 import { buildAbortSignal } from "./abort.js";
+import { discoverMuse } from "./muse-discovery.js";
 import { extractPhonesFromListing, extractRomanianMobilePhones, normalizeRomanianMobilePhone } from "./phone-numbers.js";
 import { benchmarkMarketplaceWithBrowser, normalizeBrowserEngine, revealOlxPhonesWithBrowser, searchMarketplacesWithBrowser } from "./providers/cloudflare-browser.js";
 import { parseListingDetailsHtml } from "./listing-details.js";
@@ -73,6 +74,9 @@ const PREMIUM_BROWSER_FALLBACK_PRIORITY = [
   ...PREMIUM_FREE_BROWSER_FALLBACK_SITE_KEYS,
   ...PREMIUM_BROWSER_SITE_KEYS,
   "shopmania.ro",
+  "hornbach.ro",
+  "zalando.ro",
+  "itgalaxy.ro",
   "evomag.ro",
   "aboutyou.ro",
   "ikea.com",
@@ -149,6 +153,7 @@ function getPremiumKitesurfConcurrency(env = {}) {
 
 function canTryChromiumAfterKitesurf(directResult, kitesurfResult) {
   if (kitesurfResult?.challengeDetected) return false;
+  if ([directResult, kitesurfResult].some(result => ["blocked", "rate_limited"].includes(result?.outcome))) return false;
   if (!needsBrowserFallback(preferBrowserFallback(directResult, kitesurfResult))) return false;
   if (!directResult?.ok && /\b404\b|Search returned an error page|Search redirected/i.test(directResult?.error || "")) return false;
   return true;
@@ -949,6 +954,7 @@ async function handleApi(request, env, context) {
 
   const url = new URL(request.url);
   const apiPath = normalizeApiPathname(url.pathname);
+  if (apiPath === "/api/muse/discover") return discoverMuse(request, env, authenticateSupabaseUser, parseJsonRequest);
   if (apiPath === "/api/adult-access") {
     if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
     const origin = request.headers.get("origin");

@@ -383,6 +383,11 @@ export function parseEmagHtml(html, limit, { origin }) {
 }
 
 export function parseEvomagHtml(html, limit, { origin }) {
+  // The retailer sometimes explicitly reports zero results even for common
+  // terms. Never fill these pages from the menu, promotions or footer.
+  if (/<div\b[^>]*class=["']noResults["'][^>]*>\s*CRITERIILE DE FILTRARE SELECTATE DE DUMNEAVOASTRA NU AU RETURNAT NICI UN REZULTAT!\s*<\/div>\s*<div\b[^>]*class=["']product_grid\b[^>]*>\s*<\/div>/i.test(html)) {
+    return { items: [], totalResults: 0, rawItemCount: 0, hasNextPage: false };
+  }
   const items = dedupeItems(parseEvomagProducts(html, origin, limit)).slice(0, limit);
   return {
     items,
@@ -496,4 +501,55 @@ export function parseF64Html(html, limit, { origin }) {
     .filter((item) => new URL(item.url).pathname.endsWith("/p"))
     .slice(0, limit);
   return { items, totalResults: null, rawItemCount: items.length, hasNextPage: null };
+}
+
+
+// Shopify search grids also contain unit prices and page-level recommendations.
+// Read only the explicit selling price inside a closed product card.
+export function parseAnimaxHtml(html, limit = 20) {
+  const items = [];
+  const seen = new Set();
+  const gridOpen = /<div\b[^>]*\sid=["']product-grid["'][^>]*>/i.exec(html);
+  let grid = "";
+  if (gridOpen) {
+    const rest = html.slice(gridOpen.index + gridOpen[0].length);
+    let depth = 1;
+    for (const tag of rest.matchAll(/<\/?div\b[^>]*>/gi)) {
+      depth += tag[0].startsWith("</") ? -1 : 1;
+      if (!depth) { grid = rest.slice(0, tag.index); break; }
+    }
+  }
+  for (const match of grid.matchAll(/<product-card\b[^>]*>([\s\S]*?)<\/product-card>/gi)) {
+    if (items.length >= limit) break;
+    const block = match[1];
+    if (/<product-card\b/i.test(block)) continue;
+    const titleSection = block.split(/class=["']title-price-wrap["']/i)[1];
+    const anchor = titleSection?.match(/<a\b[^>]*\bhref=["'](\/products\/[\w-]+)(?:[?#][^"']*)?["'][^>]*>([\s\S]*?)<\/a>/i);
+    if (!anchor || seen.has(anchor[1])) continue;
+    const title = stripTags(anchor[2]);
+    const priceText = titleSection.match(/<span\b[^>]*class=["'][^"']*\bprice-item--sale\b[^"']*["'][^>]*>\s*(?:<span\b[^>]*>\s*)?([\d., ]+\s*(?:lei|RON))\s*<\/span>/i)?.[1];
+    if (!title || !priceText || !/[1-9]/.test(priceText)) continue;
+    const image = block.match(/<img\b[^>]*\ssrc=["']((?:https:)?\/\/(?:animax\.ro|cdn\.shopify\.com)\/[^"']+)["']/i)?.[1];
+    items.push({ title, price: cleanText(priceText), currency: "RON", condition: "Nou", sellerType: "Retailer",
+      url: "https://animax.ro" + anchor[1], imageUrl: toAbsoluteUrl(image, "https://animax.ro") });
+    seen.add(anchor[1]);
+  }
+  return { items, rawItemCount: items.length, totalResults: null, hasNextPage: null };
+}
+
+export function parsePcHouseHtml(html, limit = 30) {
+  const items = [];
+  const seen = new Set();
+  for (const card of html.split('<li class="item product product-item">').slice(1)) {
+    if (items.length >= limit) break;
+    const block = card.split("</li>", 1)[0];
+    const link = block.match(/<a class="product-item-link" href="(https:\/\/www\.pchouse\.ro\/[\w-]+\.html)">([^<]+)<\/a>/i);
+    const price = Number(block.match(/data-price-amount="(\d+(?:\.\d+)?)" data-price-type="finalPrice"/)?.[1]);
+    if (!link || seen.has(link[1]) || !(price > 0) || !/\brefurbished\b/i.test(link[2])) continue;
+    const imageUrl = block.match(/<img class="product-image-photo\s*" src="(https:\/\/www\.pchouse\.ro\/media\/[^"]+)"/)?.[1];
+    items.push({ title: stripTags(link[2]), url: link[1], imageUrl, price: price.toFixed(2).replace(".", ",") + " lei",
+      currency: "RON", condition: "Recondiționat", sellerType: "Retailer" });
+    seen.add(link[1]);
+  }
+  return { items, rawItemCount: items.length };
 }
