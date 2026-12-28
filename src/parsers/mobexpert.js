@@ -9,9 +9,10 @@ export function parseMobexpertHtml(html, limit) {
       if (!product.title || !/^[a-z0-9][a-z0-9-]*$/i.test(handle) || !Number.isFinite(priceBani) || priceBani <= 0) return null;
       const image = product.featured_image || product.images?.[0] || "";
       return {
-        title: product.title,
+        title: Array.isArray(product.tags) && product.tags.includes("masa-dining") && !/\bdining\b/i.test(product.title)
+          ? product.title + " (dining)" : product.title,
         price: `${Number((priceBani / 100).toFixed(2))} RON`, currency: "RON",
-        location: "", postedAt: "", condition: "Nou", sellerType: "Mobexpert",
+        location: "", postedAt: "", condition: /\bresigilat/i.test(product.title) ? "Resigilat" : "Nou", sellerType: "Mobexpert",
         url: `https://mobexpert.ro/products/${handle}`,
         imageUrl: image.startsWith("//") ? `https:${image}` : image
       };

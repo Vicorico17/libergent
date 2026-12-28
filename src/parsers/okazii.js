@@ -40,7 +40,7 @@ function toAbsoluteUrl(url = "") {
 }
 
 function parseJsonLdScripts(html) {
-  return [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+  return [...html.matchAll(/<script\b[^>]*\btype\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)]
     .map((match) => {
       try {
         return JSON.parse(match[1]);
@@ -52,6 +52,7 @@ function parseJsonLdScripts(html) {
 }
 
 function normalizeCondition(conditionUrl = "") {
+  if (typeof conditionUrl !== "string") return "";
   if (conditionUrl.includes("NewCondition")) {
     return "Nou";
   }
@@ -62,18 +63,17 @@ function normalizeCondition(conditionUrl = "") {
 }
 
 function normalizeOfferPrice(offer) {
-  if (!Number.isFinite(offer.price)) {
-    return "";
-  }
-
-  const currency = cleanText(offer.priceCurrency || "");
-  return `${offer.price} ${currency}`.trim();
+  const raw = String(offer.price ?? "").trim();
+  if (!/^\d{1,10}(?:[.,]\d{1,2})?$/.test(raw) || !Number(raw.replace(",", "."))) return "";
+  const currency = cleanText(String(offer.priceCurrency || ""));
+  return `${raw} ${currency}`.trim();
 }
 
 function normalizeOfferImages(offer) {
   const raw = offer?.image;
   const entries = Array.isArray(raw) ? raw : raw ? [raw] : [];
-  const imageUrls = [...new Set(entries.map((value) => toAbsoluteUrl(value || "")).filter(Boolean))];
+  const imageUrls = [...new Set(entries.map(value => typeof value === "string" ? value : value?.url)
+    .filter(value => typeof value === "string").map(toAbsoluteUrl).filter(Boolean))];
   return {
     imageUrl: imageUrls[0] || "",
     imageUrls
@@ -160,32 +160,38 @@ function parseSearchTotalResults(html) {
 
 
 function parseJsonLdOffers(html, limit) {
-  const jsonLdObjects = parseJsonLdScripts(html);
-  const product = jsonLdObjects
-    .flatMap((entry) => entry["@graph"] || entry)
-    .find((entry) => entry?.["@type"] === "Product" && entry?.offers?.offers);
-
-  const offers = product?.offers?.offers?.flat?.() || [];
-  const items = offers.slice(0, limit).map((offer) => {
-    const images = normalizeOfferImages(offer);
-    return {
-    title: cleanText(offer.name || ""),
-    price: normalizeOfferPrice(offer),
-    currency: cleanText(offer.priceCurrency || ""),
-    location: "",
-    postedAt: "",
-    condition: normalizeCondition(offer.itemCondition),
-    sellerType: cleanText(offer.seller?.name || ""),
-    url: toAbsoluteUrl(offer.url || ""),
-    imageUrl: images.imageUrl,
-    imageUrls: images.imageUrls
-  };
-  });
-
-  return {
-    items,
-    totalResults: Number.isFinite(product?.offers?.offerCount) ? product.offers.offerCount : items.length
-  };
+  const products = parseJsonLdScripts(html).flat()
+    .flatMap(entry => entry?.["@graph"] || entry)
+    .flatMap(entry => entry?.["@type"] === "ItemList" && Array.isArray(entry.itemListElement)
+      ? entry.itemListElement.map(row => row?.item ?? row) : entry)
+    .filter(entry => entry?.["@type"] === "Product" && entry.offers);
+  const items = [];
+  const seen = new Set();
+  let rawItemCount = 0;
+  for (const product of products) {
+    const offers = [product.offers.offers ?? product.offers].flat(2);
+    rawItemCount += offers.length;
+    for (const offer of offers) {
+      if (items.length >= limit) break;
+      if (!offer || offer["@type"] === "AggregateOffer" ||
+          /(?:OutOfStock|SoldOut|Discontinued|PreOrder|BackOrder)$/i.test(offer.availability) ||
+          /(?:Auction|Bid)$/i.test(offer.businessFunction)) continue;
+      const price = normalizeOfferPrice(offer);
+      const title = cleanText(String(offer.name || product.name || ""));
+      const url = toAbsoluteUrl(String(offer.url || (offers.length === 1 && product.url) || ""));
+      if (!price || !title || !/^https:\/\/(?:www\.)?okazii\.ro\//i.test(url) || seen.has(url)) continue;
+      seen.add(url);
+      items.push({
+        title, price, currency: cleanText(String(offer.priceCurrency || "")),
+        location: "", postedAt: "", condition: normalizeCondition(offer.itemCondition || product.itemCondition),
+        sellerType: cleanText(String(offer.seller?.name || "")), url,
+        ...normalizeOfferImages(offer.image ? offer : product),
+        ...(/(?:^|\/)InStock$/i.test(offer.availability) ? { availability: "in_stock" } : {})
+      });
+    }
+  }
+  const count = products.length === 1 && products[0].offers.offerCount;
+  return { items, rawItemCount, totalResults: Number.isFinite(count) ? count : rawItemCount };
 }
 
 export function parseOkaziiHtml(html, limit, { url = "" } = {}) {
@@ -202,7 +208,6 @@ export function parseOkaziiHtml(html, limit, { url = "" } = {}) {
   const parsed = parseJsonLdOffers(html, limit);
   return {
     ...parsed,
-    rawItemCount: parsed.items.length,
     hasNextPage: hasForwardPage(html, url)
   };
 }

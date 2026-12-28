@@ -1042,7 +1042,7 @@ function productIntentEvidence(text, title, queryProfile) {
   }
   const streamingTitle = /^(?:(?:vand|media player|player|dispozitiv)\s+)*apple tv\b/.test(normalizedTitle);
   if (streamingTitle) return text.replace(/\b(?:cu|include|inclus|with) (?:telecomanda|remote)(?: siri)?\b/g, " ");
-  const phoneTitle = /^(?:(?:vand|telefon|mobil|smartphone|apple)\s+)*(?:iphone\s*\d|(?:samsung\s*(?:galaxy\s*)?|galaxy\s*)[sa]\d)/.test(normalizedTitle);
+  const phoneTitle = /^(?:(?:vand|telefon|mobil|smartphone|apple|samsung)\s+)*(?:iphone\s*\d|(?:samsung\s*(?:galaxy\s*)?|galaxy\s*)[sa]\d)/.test(normalizedTitle);
   if (phoneTitle) {
     return text
       .replace(/\b(?:adus|importat) din usa\b|\bmodel usa\b/g, " ")
@@ -1182,12 +1182,16 @@ function detectModelVariantMismatch({ title, text, queryProfile }) {
   }
   // A description can mention upgrades and comparisons to other products.
   // Explicit title specs take precedence over that secondary evidence.
+  const boschFamily = queryProfile.normalized.match(/\bbosch\s+(gsb|gsh|gsr|gbh|gws|gst)\b/);
+  if (boschFamily && !new RegExp("\\b" + boschFamily[1] + "(?:\\d|\\b)").test(normalizedTitle)) {
+    return { mismatch: true, reason: "bosch_family_mismatch" };
+  }
   const hasTitlePhoneModel = /\b(?:iphone\s*\d|(?:samsung\s*(?:galaxy\s*)?|galaxy\s*)[sa]\d)/.test(normalizedTitle);
-  const explicitTitleVariant = ["pro", "max", "mini", "plus", "ultra"].some(token => titleTokens.has(token));
+  const explicitTitleVariant = ["pro", "max", "mini", "plus", "ultra", "fe", "edge"].some(token => titleTokens.has(token));
   const description = normalizedText.slice(normalizedTitle.length).trim();
   const variantEvidence = description
     .split(/\b(?:nu este|nu e|nu sunt|fara|schimb|upgrade|comparabil|comparatie|similar|alternativa)\b/)[0];
-  const phoneModelPattern = /\b(iphone\s*\d{1,2}e?|(?:samsung\s*(?:galaxy\s*)?|galaxy\s*)[sa]\d{2})\b((?:\s+(?:pro|max|mini|plus|ultra)\b)*)/g;
+  const phoneModelPattern = /\b(iphone\s*\d{1,2}e?|(?:samsung\s*(?:galaxy\s*)?|galaxy\s*)[sa]\d{2})\b((?:\s+(?:pro|max|mini|plus|ultra|fe|edge)\b)*)/g;
   const modelKey = value => value.replace(/(?:samsung|galaxy)\s*/g, "").replace(/\s+/g, "");
   const titleModel = [...normalizedTitle.matchAll(phoneModelPattern)][0]?.[1];
   const descriptionVariants = [...variantEvidence.matchAll(phoneModelPattern)]
@@ -1285,7 +1289,7 @@ function detectModelVariantMismatch({ title, text, queryProfile }) {
     return { mismatch: true, reason: "pro_max_vs_pro" };
   }
 
-  const strictVariantTokens = ["mini", "plus", "ultra"];
+  const strictVariantTokens = ["mini", "plus", "ultra", ...(queryGalaxyModels.length ? ["fe", "edge"] : [])];
   for (const variant of strictVariantTokens) {
     const queryHasVariant = queryTokens.has(variant);
     const listingHasVariant = listingTokens.has(variant);

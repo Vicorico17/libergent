@@ -76,7 +76,7 @@ test("routes fashion retail benchmarks only for fashion searches", () => {
   assert.equal(isFashionQuery("iphone 15 pro"), false);
   assert.equal(PREMIUM_FASHION_SITE_KEYS.every((siteKey) => getPremiumSiteKeys("adidas samba").includes(siteKey)), true);
   assert.equal(getPremiumSiteKeys("iphone 15 pro").some((siteKey) => PREMIUM_FASHION_SITE_KEYS.includes(siteKey)), false);
-  assert.match(SITES["sizeer.ro"].searchUrl("adidas samba"), /querystring%5D=adidas%20samba/);
+  assert.equal(SITES["sizeer.ro"].searchUrl("adidas samba"), "https://sizeer.ro/branduri/adidas");
   assert.equal(SITES["epantofi.ro"].searchUrl("adidas samba"), "https://epantofi.ro/s/adidas%20samba?q=adidas%20samba");
 });
 
@@ -144,6 +144,7 @@ test("does not classify non-car terms as car searches", () => {
     "anuntul.ro",
     "price.ro",
     "shopmania.ro",
+    "epretz.ro", "vreaupret.ro", "pretzi.ro",
     "pricehunter.ro",
     "istoric-preturi.info"
   ]);

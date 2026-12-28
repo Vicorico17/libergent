@@ -22,7 +22,10 @@ export function parseMakeupHtml(html, limit) {
     const image = card.match(/<img\b[^>]*>/i)?.[0] || "";
     if (!/^\/product\/\d+\/$/.test(path) || !title || !Number.isFinite(price) || price <= 0 || seen.has(path)) continue;
     seen.add(path);
-    items.push({ title: [title, subtitle].filter(Boolean).join(" — "), price: `${price} RON`, currency: "RON",
+    const audience = /\bpour homme\b/i.test(title) ? "pentru barbati" :
+      /\bpour femme\b/i.test(title) ? "pentru dama" : "";
+    const type = audience && /ap[a\u0103] de (?:toalet[a\u0103]|parfum)|parfum/i.test(subtitle) ? "parfum " + audience : "";
+    items.push({ title: [title, subtitle, type].filter(Boolean).join(" — "), price: `${price} RON`, currency: "RON",
       location: "", postedAt: "", condition: "Nou", sellerType: "MAKEUP", url: `https://makeup.ro${path}`,
       imageUrl: attribute(image, "src") });
   }

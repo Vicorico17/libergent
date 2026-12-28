@@ -61,6 +61,7 @@ export async function catalogResults(db, query, limit = 60, now = new Date()) {
     const groups = new Map();
     for (const row of results) {
       const item = JSON.parse(row.item);
+      if (item.comparisonSource && !(Date.parse(item.fetchedAt) >= +now - DAY && Date.parse(item.fetchedAt) <= +now)) continue;
       const exactCode = [item.gtin, item.sku, item.mpn].some(v => v && normalized(v) === normalized(query));
       if (exactCode) item.matchedCatalogCode = query;
       if (!exactCode && !filterRelevantItems([item], query).length) continue;

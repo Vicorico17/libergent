@@ -16,6 +16,7 @@ import { isChallengeHtml, extractionOutcome } from "../src/scrape-outcome.js";
 import { readBoundedResponse } from "../src/scrape-transport.js";
 
 const overrides = {
+  "epretz.ro": "iphone 15", "pretzi.ro": "iphone 15 128gb", "vreaupret.ro": "iphone 15 pro max", "automag.ro": "aditiv ulei motor",
   "regatuljocurilor.ro": "catan", "anuntul.ro": "iphone 15 pro max", "zeedo.ro": "chitara electrica",
   "totalconvert.ro": "iphone 15 pro max", "hopeamanet.ro": "iphone 15 pro max",
   "pricehunter.ro": "televizor samsung", "istoric-preturi.info": "iphone 16 128gb",
@@ -56,7 +57,7 @@ const rows = Object.entries(SITES).map(([domain, site]) => {
   if (!allowedQueries.has(query)) return skip("no reviewed public query");
   const url = new URL(site.searchUrl(query));
   const intended = url.hostname === domain || url.hostname.endsWith("." + domain)
-    || (domain === "bricodepot.ro" && url.hostname === "nix.bricostore.ro")
+    || (domain === "bricodepot.ro" && url.hostname === "bricostore.ro")
     || (domain === "zeedo.ro" && url.hostname === "www.zeedoshop.ro")
     || (domain === "thomann.de" && url.hostname === "www.thomann.ro");
   if (!intended || url.protocol !== "https:" || url.username || url.password || url.port) return skip("unapproved destination");

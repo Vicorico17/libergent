@@ -8,6 +8,24 @@ const audit = read("public-redirects-2026-12-28T15-58-59-379Z.json");
 const probes = read("ro-offers.json");
 const catalog = buildSourceCatalog();
 const specific = {
+  "epretz.ro":"Match in-stock seller price to the current new minimum, excluding used and historical lows.",
+  "pretzi.ro":"Verify the current price on a third model, including FE and Ultra exclusions.",
+  "vreaupret.ro":"Confirm stock on the merchant page before upgrading a starting price to an in-stock offer.",
+  "automag.ro":"Verify OEM fitment and reject products priced on request.",
+  "a2t.ro":"Verify camera model, resolution and kit size.",
+  "bebetei.ro":"Verify child seat group and stroller variant on the Romanian store.",
+  "sizeer.ro":"Verify exact size on the Nike and Adidas category pages.",
+  "bike24.ro":"Hold until the storefront reopens and actual product pages are available.",
+  "hervis.ro":"Confirm ownership and listing host before adding a replacement retailer.",
+  "f64.ro":"Check camera generation and kit options. Separate consignment from new stock.",
+  "mezoni.ro":"Check mapped dimensions against the product page and expand categories.",
+  "jdsports.ro":"Verify shoe size and colour before ranking the cheapest variant.",
+  "ccc.eu":"Validate specific shoe models and available sizes on the Romanian storefront.",
+  "deichmann.com":"Check brand pages for size availability and expand mapped categories.",
+  "4fstore.ro":"Obtain rendered product cards or a permitted sportswear export.",
+  "fashionhouse.ro":"Verify whether the outlet directory offers saleable products before adding prices.",
+  "autodoc.ro":"Confirm the auto-doc.ro migration and Romanian part compatibility.",
+  "pieseauto.ro":"Keep the sorry page excluded and request a parts inventory export.",
   "price.ro":"Request licensed merchant prices with merchant URL, EAN and observation time.",
   "compari.ro":"Request offer-level access. Resolve merchant links and deduplicate against direct shops.",
   "shopmania.ro":"Validate the cheapest merchant link against its checkout price.",
@@ -19,16 +37,16 @@ const specific = {
   "flip.ro":"Match storage and grade separately. Check warranty on the cheapest variant.",
   "klap.ro":"Confirm grade, colour and capacity on the linked variant.",
   "anuntul.ro":"Reject exchanges and verify storage on single-model ads.",
-  "altex.ro":"Check S24 model availability and isolate slow detail lookups from the search deadline.",
-  "mediagalaxy.ro":"Confirm the catalog endpoint with the retailer or request a priced export.",
-  "bricodepot.ro":"Verify the current shop and obtain a store-specific catalog with stock.",
-  "dedeman.ro":"Review store selection and allowed search parameters before accepting redirects.",
+  "altex.ro":"Check S26 variant, stock and price. S24 previously returned accessories only.",
+  "mediagalaxy.ro":"Verify the public HTML catalog against a second stock cycle.",
+  "bricodepot.ro":"Verify regional stock and pack prices on Bricostore.",
+  "dedeman.ro":"Seek approved store-specific prices after access denial.",
   "ambient.ro":"Keep unit prices separate. Verify pack coverage and quantity before computing totals.",
   "nichiduta.ro":"Measure detail request costs and cache verified SKU prices.",
   "evomag.ro":"Verify product availability against the search page and distinguish a JS shell from zero results.",
   "jysk.ro":"Check Romanian category links and match dimensions on visible product cards.",
-  "mezoni.ro":"Obtain rendered product cards or a catalog export. Ignore empty Vue templates.",
-  "sportano.ro":"Compare card markup against the audit fixture and test stock by size.",
+
+  "sportano.ro":"Test stock by size and reject unrelated sports on broad brand searches.",
   "farmec.ro":"Request a catalog export or verify rendered cards on the JS storefront.",
   "unixauto.ro":"Locate a parts catalog with OEM numbers. Ignore promotional tiles.",
   "ferex.ro":"Confirm a Romanian shop exists before sourcing from article pages.",
@@ -40,10 +58,10 @@ const specific = {
   "esteto.ro":"Verify bottle volume and exclude testers.",
   "soundcreation.ro":"Compare displayed price with cart price and stock on another instrument family.",
   "footshop.ro":"Check the new search path with a specific shoe size.",
-  "it-sh.ro":"Capture a Latitude fixture and check CPU generation and RAM.",
+  "it-sh.ro":"Check CPU generation and RAM on laptops marked used by category.",
   "itgalaxy.ro":"Verify the 512 GB variant against current stock.",
-  "lajumate.ro":"Review S24 ads for mixed models and accessory-only listings.",
-  "mobexpert.ro":"Try Romanian dining table synonyms and check dimensions.",
+  "lajumate.ro":"Retest S24 when inventory returns. Reject mixed-model ads.",
+  "mobexpert.ro":"Verify dining tags against dimensions and exclude chairs sold separately.",
   "makeup.ro":"Check fragrance gender categories and volume-specific stock.",
   "playbike.ro":"Check cross bikes by frame size and model.",
   "petmart.ro":"Check cat food category, pack weight and species.",
@@ -60,12 +78,14 @@ const fallback = {
   redirect_declined:"Verify the canonical Romanian host and search path before allowing it."
 };
 const pass = c => c.offers > 0 && c.routed;
-const rows = audit.rows.map(a => {
+const additions = catalog.filter(s=>!audit.rows.some(a=>a.domain===s.domain))
+  .map(({domain})=>({domain,outcome:"added after audit"}));
+const rows = [...audit.rows,...additions].map(a => {
   const d = a.domain;
   const category = catalog.find(s => s.domain === d).sourceCategory;
   const checks = probes[d]?.checks || [];
   const n = checks.filter(pass).length;
-  const priority = /^(olx|publi24|vinted|flip|emag|altex|compari|price|shopmania|pricehunter|istoric-preturi|pcgarage|flanco|evomag|dedeman)\./.test(d) ? 0 : n===2 || ["skipped","dns_error"].includes(a.outcome) ? 2 : 1;
+  const priority = /^(epretz|pretzi|vreaupret|olx|publi24|vinted|flip|emag|altex|compari|price|shopmania|pricehunter|istoric-preturi|pcgarage|flanco|evomag|dedeman)\./.test(d) ? 0 : n===2 || ["skipped","dns_error"].includes(a.outcome) ? 2 : 1;
   let task = specific[d];
   if (!task && a.outcome==="blocked") {
     const field = /drmax|helpnet/.test(d) ? "non-prescription personal care and pack size" :
@@ -86,8 +106,8 @@ assert.ok(Object.keys(probes).every(d=>rows.some(r=>r.d===d)));
 const count = n=>rows.filter(r=>r.n===n).length;
 const lines = [
   "# Romania sourcing plan | 28 December 2026", "",
-  "Of "+rows.length+" registered domains, "+audit.attempted+" received a public check. "+audit.counts.blocked+" blocked that check. The initial page yielded candidates on "+audit.counts.eligible+" domains.",
-  "", "Direct search ran on "+Object.keys(probes).length+" selected domains. "+count(2)+" produced priced offers for both queries, "+count(1)+" for one, and "+(Object.keys(probes).length-count(1)-count(2))+" for neither. The other "+(rows.length-Object.keys(probes).length)+" domains did not receive a direct search follow-up. These samples do not measure market share or guarantee availability.",
+  "The original audit tried "+audit.attempted+" of "+audit.rows.length+" domains. The registry now contains "+rows.length+". "+audit.counts.blocked+" blocked that check. The initial page yielded candidates on "+audit.counts.eligible+" domains.",
+  "", "All 23 originally blocked sources now have a buyer-triggered link in the applicable market view on failure. Links do not supply automatic prices.", "", "Direct search ran on "+Object.keys(probes).length+" selected domains. "+count(2)+" produced priced offers for both queries, "+count(1)+" for one, and "+(Object.keys(probes).length-count(1)-count(2))+" for neither. The other "+(rows.length-Object.keys(probes).length)+" domains did not receive a direct search follow-up. Queries changed for some domains. These samples do not measure market share or guarantee availability.",
   "", "## Order of work", "",
   "1. P0, partnerships and engineering. Prioritize comparison data, major retailers and high-volume classifieds. Seek approved exports through merchants, 2Performant, Profitshare, Awin or Admitad. Confirm rights and coverage before enabling imports in D1. Keep Facebook Marketplace manual until approved inventory access exists. Treat Pricy as a prospective partner. Neither counts toward registry coverage.",
   "2. P1, engineering. Resolve each access, routing or extraction failure below. For blocked pages use authorized feeds. Keep unresolved redirects and parked hosts out of automatic recovery.",

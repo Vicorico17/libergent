@@ -76,7 +76,7 @@ export function configurationKey(item) {
     const cpu = /\b(?:m[1-9]|i[3579][ -]?\d{4,5}[a-z]*|ryzen\s*[3579]\s*\d{4}[a-z]*)\b/.test(text);
     return ram && storage && cpu ? "laptop:" + text : null;
   }
-  const phones = [...text.matchAll(/\b(iphone|samsung\s+(?:galaxy\s+)?|galaxy\s+|pixel\s*)\s*((?:[sa])?\d{1,2})(?:\s*(pro\s*max|pro\s*xl|pro|plus|mini|max|ultra|fe|e|a))?\b/g)];
+  const phones = [...text.matchAll(/\b(iphone|samsung\s+(?:galaxy\s+)?|galaxy\s+|pixel\s*)\s*((?:[sa])?\d{1,2})(?:\s*(pro\s*max|pro\s*xl|pro|plus|mini|max|ultra|fe|edge|e|a))?\b/g)];
   if (phones.length || item?.queryCategory === "phone") {
     if (phones.length !== 1) return null;
     const [, family, model, variant = ""] = phones[0];

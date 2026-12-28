@@ -7,6 +7,7 @@ type MarketSample = {
   site: string
   url: string
   shippingRon: number | null
+  delivered?: { totalRon: number; count: number; site: string; url: string } | null
   warranty: string
   availability: string
   fetchedAt: string | null
@@ -84,6 +85,8 @@ export function PriceIntelligence({ insights, candidates = [], onInspect }: {
         (active.length === 3 ? "md:grid-cols-3" : active.length === 2 ? "md:grid-cols-2" : "")}>
         {active.map(([key, label]) => {
           const sample = insights[key]!
+          const delivered = sample.delivered
+          const alternative = delivered && delivered.url !== sample.url && candidates.find(item => item.url === delivered.url)
           const offer = sample.url ? candidates.find(item => item.url === sample.url) : undefined
           return (
             <article key={key} className="flex min-w-0 flex-col gap-2 bg-white p-5 text-xs">
@@ -95,6 +98,14 @@ export function PriceIntelligence({ insights, candidates = [], onInspect }: {
               </p>
               {sample.shippingRon != null && <p>{sample.shippingRon === 0 ? "Livrare gratuită" :
                 money(sample.lowestRon + sample.shippingRon) + " cu livrare"}</p>}
+              {sample.shippingRon == null && <p>Cost de livrare necunoscut</p>}
+              {delivered && delivered.url !== sample.url && <div className="border-t border-black/15 pt-2">
+                <p className="font-bold">Cel mai mic total cu livrare cunoscută</p>
+                <p>{money(delivered.totalRon)} · {delivered.site}</p>
+                <p>Transport cunoscut pentru {delivered.count} din {sample.count} oferte.</p>
+                {alternative && onInspect && <button type="button" className="min-h-11 underline"
+                  onClick={() => onInspect(alternative)}>Vezi oferta cu livrare</button>}
+              </div>}
               {sample.warranty && <p className="break-words">Garanție · {sample.warranty}</p>}
               {sample.sourceAgeLabel ? <p className="text-black/70">Preț raportat de sursă {sample.sourceAgeLabel}</p> :
                 sample.fetchedAt && <p className="text-black/70">Preț observat pe {shortDate(sample.fetchedAt)}</p>}

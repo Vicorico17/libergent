@@ -3,6 +3,7 @@
 import { readSearchResponse, hasPartialCoverage } from "./search-recovery"
 import { ImageSearch } from "@/components/ImageSearch";
 import { highValueGuide } from "@/lib/high-value"
+import { ResaleFallback, RetailFallback } from "@/components/search/ResaleFallback"
 import { FacebookComparison } from "@/components/search/FacebookComparison"
 
 import { useCreditWallet } from "@/lib/use-credit-wallet";
@@ -3218,7 +3219,10 @@ function SearchResultsContent() {
               </div>
             </section>
           )}
-          <div hidden={market === "new"} id="facebook" className="scroll-mt-36"><FacebookComparison key={query} query={query} reference={comparisonReference} /></div>
+          {market === "new" && <RetailFallback query={query} payload={healthPayload} />}
+          <div hidden={market === "new"} id="facebook" className="scroll-mt-36">
+            <ResaleFallback key={"resale-"+query} query={query} payload={healthPayload} />
+            <FacebookComparison key={query} query={query} reference={comparisonReference} /></div>
           {market !== "new" && isLikelyVehicleSearch(query) && <CarBuyerJourney query={query} results={filteredResults} />}
           <VehicleCompareTray items={activeComparedListings} onRemove={toggleComparedListing} onInspect={setSelectedListing} />
 

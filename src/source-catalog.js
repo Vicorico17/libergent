@@ -1,8 +1,19 @@
+import probes from "../docs/benchmarks/ro-offers.json" with { type: "json" };
 import { RO_VALIDATION } from "./ro-validation.js";
 import { SITES, FREE_CAR_SITE_KEYS, FREE_TECH_SITE_KEYS, PREMIUM_SITE_KEYS } from "./sites.js";
 import { SOURCE_VALIDATION_SNAPSHOT as previous } from "./source-validation-snapshot.js";
 
 const SOURCE_VALIDATION_SNAPSHOT = { ...previous, ...RO_VALIDATION };
+for (const [site, probe] of Object.entries(probes)) {
+  if (Date.parse(probe.observedAt) <= Date.parse(SOURCE_VALIDATION_SNAPSHOT[site]?.checkedAt)) continue;
+  SOURCE_VALIDATION_SNAPSHOT[site] = {
+    checkedAt: probe.observedAt, environment: "local-node",
+    queries: probe.checks.map(c => ({
+      query: c.query, ok: Number.isFinite(c.offers), accepted: c.offers ?? 0,
+      error: Number.isFinite(c.offers) ? "" : c.state
+    }))
+  };
+}
 
 // Customer-facing coverage comes from the same registry as search routing.
 // Registration is not evidence that a source is healthy or returns inventory.

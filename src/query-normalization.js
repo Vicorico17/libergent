@@ -8,6 +8,7 @@ const QUERY_TERM_REPLACEMENTS = new Map([
 // Preserve model numbers and variant names instead of guessing another model.
 export function normalizeModelTerms(value = "") {
   return String(value)
+    .replace(/\b(s\d{2})\+(?=\s|$|[,;/])/gi, "$1 plus")
     .replace(/\b(rtx|gtx)[\s-]*(\d{3,4})(?:[\s-]*(ti|super))?\b/gi,
       (_, family, model, variant) => `${family} ${model}${variant ? ` ${variant}` : ""}`)
     .replace(/\biphone[\s-]*(\d{1,2})(?:[\s-]*(pro[\s-]*max|pro|plus|mini|max))?\b/gi,

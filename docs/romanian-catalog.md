@@ -15,7 +15,7 @@ The default search combines results. Second-hand and refurbished deals have thei
 
 ## Enable approved feeds locally
 
-Use Node 22.13 or newer with SQLite FTS5 support. Review the [field mappings and sample exports](../src/feeds/README.md). Each feed covers a single merchant. For 2Performant request the direct Product URL column. Use only a feed that permits price comparison and public display. Profitshare, 2Performant, Awin and Admitad require applicable partner access. The importer accepts files exported by those services. It does not sign up for programs or obtain API permissions.
+Use Node 22.13 or newer with SQLite FTS5 support. Review the [field mappings and sample exports](../src/feeds/README.md). Each ordinary feed covers one merchant. Licensed comparison exports can cover an explicit list of sellers. For 2Performant request the direct Product URL column. Use only a feed that permits price comparison and public display. Profitshare, 2Performant, Awin and Admitad require applicable partner access. The importer accepts files exported by those services. It does not sign up for programs or obtain API permissions.
 
 Run from the repository root. This example keeps synthetic inventory in a separate database.
 
@@ -38,6 +38,14 @@ The local API and CLI default to data/retail.sqlite. Set LIBERGENT_CATALOG_PATH 
 ```
 
 An ID identifies a particular catalog within a provider and merchant. Keep it stable. A new accepted import replaces that feed atomically. Set minProducts to reject implausibly small files. A failed refresh leaves the previous snapshot intact. Results older than 24 hours stop appearing automatically. Feed delivery must use a final HTTPS URL with no redirects and a UTF-8 body. Search responses contain direct product links, excluding affiliate tracking links and feed credentials.
+
+## Licensed comparison exports
+
+Use the existing sync command or Worker scheduler. Set merchant to the licensed publisher domain, and merchants to the approved seller domains. This example describes a normalized export and does not imply access to any provider.
+
+    [{"merchant":"comparison.example","merchants":["a.example","b.example"],"id":"phones","minProducts":50,"url":"https://feeds.example/approved.csv"}]
+
+Require title, direct merchant product URL, price, currency (RON or lei), in-stock availability and observed_at (ISO timestamp with timezone). Include GTIN, shipping_ron and condition when available. Use merchant_url for the merchant root if the product is on a subdomain. Observations expire after 24 hours even if the same export is downloaded again. The latest observation wins for duplicate seller products. Keep separate feed IDs for distinct publisher exports.
 
 ## Worker activation
 

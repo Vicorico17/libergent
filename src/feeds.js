@@ -127,6 +127,16 @@ export function parseProductFeed(text, options = {}) {
   if (!FEED_PROVIDERS.includes(provider)) throw new Error("Unsupported feed provider");
   const merchant = normalizeMerchantDomain(options.merchant);
   if (options.merchant && !merchant) throw new Error("Invalid feed merchant domain");
+  // For licensed comparison exports, merchant identifies the publisher.
+  // Each row must instead point directly to an approved seller.
+  let sellers;
+  if (options.merchants !== undefined) {
+    if (!merchant || !Array.isArray(options.merchants) || !options.merchants.length)
+      throw new Error("Missing comparison feed publisher or sellers");
+    sellers = new Set(options.merchants.map(normalizeMerchantDomain));
+    if (sellers.has("") || sellers.has(merchant) || sellers.size > 500)
+      throw new Error("Invalid comparison feed sellers");
+  }
   const fetchedAt = new Date(options.fetchedAt ?? Date.now()).toISOString();
   const limit = options.limit ?? MAX_ROWS;
   if (!Number.isInteger(limit) || limit < 1 || limit > MAX_ROWS) throw new Error("Invalid feed row limit");
@@ -143,13 +153,29 @@ export function parseProductFeed(text, options = {}) {
       break;
     }
     totalRows++;
-    const item = offer(row, { provider, merchant, fetchedAt });
+    const item = offer(row, { provider, merchant: sellers ? "" : merchant, fetchedAt });
     if (!item) {
       rejected++;
       continue;
     }
+    if (sellers) {
+      const observed = row.observedat || row.lastchecked || row.updatedat || "";
+      const age = Date.parse(fetchedAt) - Date.parse(observed);
+      if (!sellers.has(item.site) || item.availability !== "in_stock" ||
+          !/^(?:ron|lei)$/i.test(row.currency || row.moneda || row.currencycode || "") ||
+          !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(observed) ||
+          !Number.isFinite(age) || age < 0 || age > 86400000) {
+        rejected++;
+        continue;
+      }
+      item.fetchedAt = new Date(observed).toISOString();
+      item.comparisonSource = merchant;
+    }
     const id = identity(item);
-    if (offers.has(id)) duplicates++;
+    if (offers.has(id)) {
+      duplicates++;
+      if (sellers && offers.get(id).fetchedAt > item.fetchedAt) continue;
+    }
     offers.set(id, item);
   }
   return { items: [...offers.values()], rejected, duplicates, truncated, totalRows };

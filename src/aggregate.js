@@ -270,7 +270,7 @@ function extractPhoneSpecs(item) {
   const serviceHistory = /\b(schimbat|inlocuit|înlocuit|service|reparat)\b/.test(normalized);
   const cracked = /\b(spart|fisurat|crapat|crăpat|display spart|ecran spart)\b/.test(normalized);
   const modelMatch = normalized.match(/\biphone\s*(\d{2})(?:\s*(pro max|pro|plus|mini|max))?\b/) ||
-    normalized.match(/\bgalaxy\s*(s\d{2}|a\d{2}|z\s*flip\s*\d|z\s*fold\s*\d)(?:\s*(ultra|plus|\+))?\b/);
+    normalized.match(/\bgalaxy\s*(s\d{2}|a\d{2}|z\s*flip\s*\d|z\s*fold\s*\d)(?:\s*(ultra|plus|fe|edge|\+))?\b/);
   const brand =
     normalized.includes("iphone") ? "Apple" :
     normalized.includes("samsung") || normalized.includes("galaxy") ? "Samsung" :

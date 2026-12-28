@@ -1,3 +1,7 @@
+import { parseF64Catalog } from "./parsers/f64-catalog.js";
+import { parsers as categoryParsers } from "./parsers/ro-categories.js";
+import { parseComparisonRo, parseAutomag } from "./parsers/comparison-ro.js";
+import { parseA2tHtml, parseMajorRetailHtml } from "./parsers/major-routes.js";
 import { parsers as retailRoutes } from "./parsers/retail-routes.js";
 import { parseSoundCreation } from "./parsers/soundcreation.js";
 import { parsers as resaleParsers } from "./parsers/ro-resale.js";
@@ -39,7 +43,17 @@ import { parseThomannHtml } from "./parsers/thomann.js";
 
 export function parseSiteHtml({ site, html, url, limit, query = "" }) {
   let parsed;
-  if (Object.hasOwn(retailRoutes, site.key)) {
+  if (Object.hasOwn(categoryParsers,site.key)) {
+    parsed = categoryParsers[site.key](html,limit,query);
+  } else if (["epretz.ro","pretzi.ro","vreaupret.ro"].includes(site.key)) {
+    parsed = parseComparisonRo(site.key, html, limit);
+  } else if (site.key === "automag.ro") {
+    parsed = parseAutomag(html, limit, query);
+  } else if (site.key === "mediagalaxy.ro" || site.key === "bricodepot.ro") {
+    parsed = parseMajorRetailHtml(html,limit,{origin:new URL(url).origin,query});
+  } else if (site.key === "a2t.ro") {
+    parsed = parseA2tHtml(html, limit);
+  } else if (Object.hasOwn(retailRoutes, site.key)) {
     parsed = retailRoutes[site.key](html, limit);
   } else if (site.key === "soundcreation.ro") {
     parsed = parseSoundCreation(html, limit);
@@ -107,7 +121,7 @@ export function parseSiteHtml({ site, html, url, limit, query = "" }) {
   } else if (site.key === "ikea.com") {
     parsed = parseIkeaHtml(html, limit);
   } else if (site.key === "f64.ro") {
-    parsed = parseF64Html(html, limit, { origin: new URL(url).origin });
+    parsed = html.trimStart().startsWith("[") ? parseF64Catalog(html, limit, query) : parseF64Html(html, limit, { origin: new URL(url).origin });
   } else if (site.key === "bookzone.ro") {
     parsed = parseBookzoneHtml(html, limit, { origin: new URL(url).origin });
   } else if (site.key === "footshop.ro") {

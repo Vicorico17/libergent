@@ -76,3 +76,12 @@ test("daily snapshots link exact feeds with phone configurations and reject rela
   assert.equal(buildPriceInsights(feed, [feed], rows, now).history.lowestRon, 3499);
   assert.equal(buildPriceInsights({ ...feed, gtin: "5901234123457" }, [], rows, now).history.days, 0);
 });
+
+test("known delivered minimum can differ from the lowest sticker price", () => {
+  const cheaper = {...newPhone, priceRon: 3500, shippingRon: 0, site:"other.ro", url:"https://other.ro/p"};
+  const third = {...newPhone, priceRon: 3490, shippingRon: 55, site:"third.ro", url:"https://third.ro/p"};
+  const retail = buildPriceInsights(phone,[newPhone,cheaper,third]).retail;
+  assert.equal(retail.lowestRon,3490);
+  assert.deepEqual(retail.delivered,{count:2,totalRon:3500,url:cheaper.url,site:"other.ro"});
+  assert.equal(buildPriceInsights(phone,[newPhone]).retail.delivered,null);
+});

@@ -29,3 +29,15 @@ test("computer stores require explicit condition and preserve fractional prices"
   const article = '<article><a href="/magazin/laptop/">ThinkPad refurbished</a><span class="font-semibold tracking-tight">740 lei</span></article>';
   assert.equal(parseCatalog("it-sh.ro", article).items[0].condition, "Recondiționat");
 });
+
+test("IT-SH second hand category provides condition when omitted from title", () => {
+  const card = '<article><a href="/magazin/laptop-second-hand/latitude/">Dell Latitude</a><span class="font-semibold tracking-tight">1.398 lei</span></article>';
+  assert.equal(parseCatalog("it-sh.ro",card).items[0].condition,"Folosit");
+  assert.equal(parseCatalog("it-sh.ro",card.replace("-second-hand","")).items.length,0);
+});
+
+test("Petmart requires a named product with its own price, never a review link", () => {
+  const card = '<div class="item-inner"><h3 class="product-name"><a href="https://www.petmart.ro/hrana.html">Hrana pisici</a></h3><span class="regular-price"><span class="price">372,94\u00a0lei</span></span><div class="actions">';
+  assert.equal(parseCatalog("petmart.ro",card).items[0].price,"372,94 lei");
+  assert.equal(parseCatalog("petmart.ro",card.replace("regular-price","old-price")).items.length,0);
+});

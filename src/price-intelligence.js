@@ -128,10 +128,17 @@ function summarize(items) {
   if (!items.length) return null;
   const sorted = items.slice().sort((a, b) => a.priceRon - b.priceRon);
   const best = sorted[0];
+  const delivered = sorted.filter(item => Number.isFinite(item.shippingRon) && item.shippingRon >= 0);
+  delivered.sort((a,b) => (a.priceRon+a.shippingRon) - (b.priceRon+b.shippingRon));
+  const winner = delivered[0];
   const total = sorted.reduce((sum, item) => sum + item.priceRon, 0);
   const shippingRon = Number.isFinite(best.shippingRon) && best.shippingRon >= 0 ? money(best.shippingRon) : null;
   return {
     count: sorted.length,
+    delivered: winner ? {
+      totalRon: money(winner.priceRon + winner.shippingRon), count: delivered.length,
+      url: winner.url || "", site: merchant(winner) || winner.site || ""
+    } : null,
     averageRon: money(total / sorted.length),
     lowestRon: money(best.priceRon),
     site: merchant(best) || best.site || "",

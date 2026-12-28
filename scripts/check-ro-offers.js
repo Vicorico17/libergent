@@ -11,14 +11,25 @@ const output = new URL("ro-offers.json", dir);
 const only = process.argv.find(arg => arg.startsWith("--only="))?.slice(7).split(",");
 const data = only ? JSON.parse(await readFile(output, "utf8")) : {};
 const extra = {
+  "f64.ro":["sony a7","canon eos r6"],
+  "mezoni.ro":["canapea extensibila","noptiera"], "jdsports.ro":["adidas samba","nike air force"],
+  "ccc.eu":["adidas","puma"], "deichmann.com":["adidas","nike"],
+  "mediagalaxy.ro":["iphone 16","samsung galaxy s26"], "bricodepot.ro":["bosch gsb","bormasina bosch"],
+  "jysk.ro":["canapea extensibila","perna"], "sportano.ro":["bicicleta mtb","minge fotbal"],
+  "bebetei.ro":["carucior sport","scaun auto"], "sizeer.ro":["adidas samba","nike air force"],
+  "elefant.ro":["harry potter","dune"],
+  "epretz.ro":["iphone 15","samsung galaxy s24"], "pretzi.ro":["iphone 15 128gb","samsung galaxy s24 128gb"],
+  "vreaupret.ro":["iphone 15 pro max","samsung galaxy s24"], "automag.ro":["aditiv ulei motor","antigel"],
+  "a2t.ro":["camera hikvision","camera supraveghere"],
   "footshop.ro": ["adidas samba","nike air force"], "regatuljocurilor.ro": ["catan","puzzle"],
   "ikea.com": ["canapea extensibila","noptiera"], "bookzone.ro": ["harry potter","dune"],
   "dormeo.ro": ["saltea","perna"], "esteto.ro": ["parfum dama","sampon"],
   "zeedo.ro": ["chitara electrica","microfon"], "anuntul.ro": ["iphone 15 pro max","iphone 15 pro max 256gb"],
-  "klap.ro": ["iphone 15 pro 128gb","iphone 15 pro 256gb"], "altex.ro": ["iphone 15","samsung galaxy s24"]
+  "klap.ro": ["iphone 15 pro 128gb","iphone 15 pro 256gb"], "altex.ro": ["iphone 16","samsung galaxy s26"],
+  "evomag.ro":["iphone 15 pro","samsung galaxy s26"], "lajumate.ro":["iphone 13","playstation 5"]
 };
 const plan = [];
-for (const row of audit.rows) {
+for (const row of [...audit.rows, ...Object.keys(extra).filter(domain=>!audit.rows.some(r=>r.domain===domain)).map(domain=>({domain}))]) {
   const name = row.domain;
   if (only && !only.includes(name)) continue;
   if (!["eligible","no_eligible","empty","price_requires_second_request"].includes(row.outcome) && !extra[name]) continue;
@@ -38,6 +49,7 @@ async function probe() {
         const ranked = aggregateMarketplaceResults([{...r,ok:true}]).summary.rankedOffers;
         const priced = ranked.filter(i => Number.isFinite(i.priceRon) && i.priceRon > 0 && i.url?.startsWith("https://"));
         const offers = priced.filter(i => !i.priceUnit);
+        if (process.argv.includes("--inspect")) console.log(site,offers.slice(0,5).map(o=>o.title));
         checks.push({query,routed,raw:r.rawItemCount,offers:offers.length,unitQuotes:priced.length-offers.length,
           explicitStock:offers.filter(i => i.availability === "in_stock").length,ms:Date.now()-start,
           state:offers.length ? "priced" : priced.length ? "quote" : r.outcome === "empty" ? "empty" : "unmatched"});

@@ -167,3 +167,20 @@ test("a matching URL from the same store keeps the actual winning row", () => {
   assert.equal(result.summary.rankedOffers[0].priceRon, 2100);
   assert.equal(result.results.find(r => r.provider === "direct").lowest, null);
 });
+
+test("licensed comparisons require approved in-stock links and expire from the seller observation", async t => {
+  const db = memory(t);
+  const publisher = { merchant:"comparison.example", merchants:["a.example","b.example"] };
+  const header = "title,url,price,currency,availability,observed_at,shipping_ron";
+  const row = (shop,age,amount=1500) => ["Apple iPhone 15 128GB","https://"+shop+".example/phone",amount,"RON","in_stock",plus(-age).toISOString(),15].join(",");
+  const input = [header,row("a",day-1000),row("b",0),row("b",2000,1100),row("other",0),row("a",day+1),
+    row("a",-100),row("a",0).replace("in_stock","out_of_stock"),row("a",0).replace("RON","EUR")].join("\n");
+  const stats = await publishFeed(db,input,publisher,now);
+  assert.equal(stats.accepted,2);
+  assert.equal(stats.rejected,5);
+  const results = await catalogResults(db,"iphone 15",10,now);
+  assert.deepEqual(results.map(r=>r.site).sort(),["a.example","b.example"]);
+  assert.ok(results.every(r=>r.items[0].comparisonSource===publisher.merchant && r.items[0].priceRon===1500));
+  await assert.rejects(publishFeed(db,input,{...publisher,merchants:[]},plus(1)));
+  assert.deepEqual((await catalogResults(db,"iphone 15",10,plus(2000))).map(r=>r.site),["b.example"]);
+});

@@ -5,6 +5,17 @@ const clean = value => (value || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, 
 const articles = html => Array.from(html.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/gi), m => m[1]);
 
 export const catalogParsers = {
+  "petmart.ro": {
+    cards: html => html.split('<div class="item-inner">').slice(1),
+    read(fragment) {
+      const card = fragment.split('<div class="actions">')[0].slice(0,6000).replace(/&nbsp;|\u00a0/g, " ");
+      const link = card.match(/<h3 class="product-name"><a [^>]*href="(https:\/\/www\.petmart\.ro\/[\w-]+\.html)"[^>]*>([^<]+)<\/a>/);
+      const price = card.match(/class="(?:regular-price|special-price)"[^>]*>\s*<span class="price">([\d.]+,\d{2} lei)<\/span>/);
+      if (!link || !price || /stoc epuizat|indisponibil|out-of-stock/i.test(card)) return;
+      return { title:clean(link[2]), url:link[1], price:price[1], availability:"unknown",
+        imageUrl:card.match(/<img src="(https:\/\/cdn\.quicq\.io\/[^"]+)"/)?.[1] };
+    }
+  },
   "zalando.ro": {
     cards: articles,
     read(card) {
@@ -72,7 +83,8 @@ export function parseCatalog(key, html, limit = 30) {
     const item = parser.read(card);
     if (!item?.url || !item.title || !/[1-9]/.test(item.price || "") || seen.has(item.url)) continue;
     const refurbished = /\brefurbished\b/i.test(item.title);
-    if (parser.used && !refurbished && !/\bsecond[ -]hand\b/i.test(item.title)) continue;
+    const usedPath = key === "it-sh.ro" && /\/magazin\/[\w-]*second-hand\//.test(item.url);
+    if (parser.used && !usedPath && !refurbished && !/\bsecond[ -]hand\b/i.test(item.title)) continue;
     seen.add(item.url);
     items.push({ ...item, currency: "RON", sellerType: "Retailer",
       condition: refurbished ? "Recondiționat" : parser.used ? "Folosit" : "Nou" });

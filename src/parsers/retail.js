@@ -1,3 +1,4 @@
+import { samePhoneEdition } from "./major-routes.js";
 import { productCondition } from "../product-condition.js";
 import { normalizeListing } from "../normalize.js";
 import { extractImageCandidate } from "./image.js";
@@ -388,6 +389,32 @@ export function parseEvomagHtml(html, limit, { origin }) {
   if (/<div\b[^>]*class=["']noResults["'][^>]*>\s*CRITERIILE DE FILTRARE SELECTATE DE DUMNEAVOASTRA NU AU RETURNAT NICI UN REZULTAT!\s*<\/div>\s*<div\b[^>]*class=["']product_grid\b[^>]*>\s*<\/div>/i.test(html)) {
     return { items: [], totalResults: 0, rawItemCount: 0, hasNextPage: false };
   }
+  // Structured prices are indexed by product URL. Confirm each card's own
+  // stock because evoMAG keeps sold-out products in the same ItemList.
+  const cards = html.split(/<div class="nice_product_item\b/).slice(1);
+  const list = cards.length && parseJsonLdScripts(html).find(entry =>
+    entry?.["@type"] === "ItemList" && Array.isArray(entry.itemListElement));
+  if (list) {
+    const prices = new Map();
+    for (const entry of list.itemListElement) {
+      const item = normalizeJsonLdProduct(entry, origin);
+      if (item?.currency === "RON" && item.url.startsWith(origin + "/") &&
+          item.url === entry?.item?.offers?.url) prices.set(item.url, item);
+    }
+    const items = [];
+    for (const card of cards) {
+      if (items.length >= limit) break;
+      const path = card.match(/href="(\/[^"]+\.html)"/)?.[1];
+      const item = prices.get(origin + path);
+      if (!item) continue;
+      const stock = stripTags(card.match(/class="npi_stock">([\s\S]*?)<\/div>/)?.[1] || "");
+      if (!/^in stoc (?:magazin|depozit|furnizor)$/i.test(stock)) continue;
+      prices.delete(item.url);
+      items.push({ ...item, sellerType: "Retailer", availability: "in_stock",
+        imageUrl: toAbsoluteUrl(extractImageCandidate(card), origin) });
+    }
+    return { items, rawItemCount: cards.length, hasNextPage: null, totalResults: null };
+  }
   const items = dedupeItems(parseEvomagProducts(html, origin, limit)).slice(0, limit);
   return {
     items,
@@ -401,6 +428,7 @@ export function parseAltexSearchJson(raw, limit, { origin = "https://altex.ro", 
   const products = Array.isArray(raw?.products) ? raw.products : [];
   const items = products.flatMap((product) => {
     const title = cleanText(product?.name || "");
+    if (product?.stock_status === 0 || product?.status === 0 || product?.preorder_status === 1) return [];
     const sku = cleanText(product?.sku || "");
     const slug = cleanText(product?.url_key || "");
     const numericPrice = Number(product?.price);
@@ -414,6 +442,7 @@ export function parseAltexSearchJson(raw, limit, { origin = "https://altex.ro", 
       postedAt: "",
       condition: "Nou",
       sellerType: cleanText(product.price_seller_name || sellerName),
+      ...(product.stock_status === 1 ? { availability: "in_stock" } : {}),
       url: toAbsoluteUrl(`/${slug}/cpd/${encodeURIComponent(sku)}/`, origin),
       imageUrl: toAbsoluteUrl(product.thumbnail || product.small_image || product.image || "", origin)
     }];
@@ -424,7 +453,7 @@ export function parseAltexSearchJson(raw, limit, { origin = "https://altex.ro", 
   const requiredVariants = String(query).toLowerCase().split(/[^a-z0-9]+/).filter((token) => modelVariants.has(token));
   const relevantItems = dedupedItems.filter((item) => {
     const titleTokens = new Set(item.title.toLowerCase().split(/[^a-z0-9]+/));
-    return requiredVariants.every((token) => titleTokens.has(token));
+    return samePhoneEdition(query, item.title) && requiredVariants.every((token) => titleTokens.has(token));
   }).slice(0, limit);
   return {
     items: relevantItems,
