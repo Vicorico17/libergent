@@ -42,3 +42,12 @@ test("every registered source has an explicit customer-facing inventory category
   assert.equal(category("emag.ro"), "mixed");
   assert.equal(category("compari.ro"), "price_comparison");
 });
+
+test("Discovery keeps public access evidence separate from priced searches", () => {
+  const catalog = buildSourceCatalog();
+  const olx = catalog.find(s=>s.domain==="olx.ro");
+  assert.ok(olx.offerTest.checks.some(c=>c.offers>0 && c.routed));
+  assert.ok(Date.parse(olx.offerTest.observedAt));
+  assert.equal(catalog.find(s=>s.domain==="musicshop.ro").publicAudit.outcome,"skipped");
+  assert.ok(catalog.every(s=>s.label && s.sourceCategory));
+});

@@ -3,7 +3,7 @@ import { StatsDashboard } from "./StatsDashboard";
 
 export const metadata: Metadata = {
   title: "Statistici live | LiberGent",
-  description: "Activitatea LiberGent: căutări înregistrate, surse, rezultate și ultimele verificări automate ale agenților.",
+  description: "Vezi ce surse dau cele mai multe recomandări și câte oferte apar în căutările recente.",
 };
 
 export default function StatsPage() {

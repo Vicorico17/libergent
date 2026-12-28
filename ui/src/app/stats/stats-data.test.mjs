@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sampleStats, recentProbes, latestTimestamp } from './stats-data.ts';
+import { shoppingStats, sampleStats, recentProbes, latestTimestamp } from './stats-data.ts';
 
 test('unavailable and empty histories do not fabricate zero outcomes', () => {
   assert.equal(sampleStats(null).listings, null);
@@ -60,4 +60,16 @@ test('no measured timings or outcomes remain unavailable instead of zero', async
   assert.equal(stats.openRepairs, null);
   const even = agentStats({ runs: [{ elapsed_ms: 1000 }, { elapsed_ms: 3000 }, { elapsed_ms: -1 }, {}], sources: [] });
   assert.equal(even.medianMs, 2000);
+});
+
+test("buyer stats count only priced recommendations and distinguish missing data from zero", () => {
+  const bestOffer = {site:"www.OLX.ro",priceRon:400};
+  const recentSearches = [0,1,5,6,20,21,undefined].map(totalListings=>({totalListings}));
+  recentSearches[1].bestOffer = bestOffer;
+  recentSearches[2].bestOffer = {...bestOffer,site:"olx.ro"};
+  recentSearches[3].bestOffer = {...bestOffer,site:"other.ro",priceRon:0};
+  const stats = shoppingStats({recentSearches});
+  assert.deepEqual(stats.bins,[1,2,2,1]);
+  assert.deepEqual(stats.leaders,[["olx.ro",2]]);
+  assert.equal(shoppingStats(null).mean,null);
 });

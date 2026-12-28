@@ -2,8 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
+import { discoveryAge } from "./discovery-age";
 
+const types = {
+  retail: "Magazine", price_comparison: "Comparatoare", second_hand: "Second-hand",
+  refurbished: "Recondiționate", mixed: "Marketplace mixt"
+};
+const states: Record<string, string> = {quote:"Preț pe unitate",unavailable:"Indisponibil",rate_limited:"Limită de acces",unmatched:"Fără potriviri",empty:"Fără rezultate",blocked:"Acces blocat",timeout:"Timp depășit",skipped:"Sursă exclusă",eligible:"Produse găsite"};
+const normalize = (s:string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 type Source = {
+  label: string; sourceCategory: keyof typeof types;
+  publicAudit?: {outcome:string; checkedAt:string; query?:string} | null;
+  offerTest?: {observedAt:string; checks:{query:string;state:string;offers?:number;routed:boolean;explicitStock?:number;ms:number}[]} | null;
   domain: string; tier: "free" | "premium"; status: string; selection: string; categories: string[];
   productionValidation?: { checkedAt: string; accepted: number; ok?: boolean; error?: string }[];
   browserValidation?: { checkedAt: string; accepted: number; engine: string; priceVerified: boolean }[];
@@ -50,11 +60,14 @@ function StatusBadge({ state }: { state: Availability }) {
 
 export function DiscoveryStatus() {
   const [sources, setSources] = useState<Source[]>([]);
+  const [loadedAt, setLoadedAt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [query, setQuery] = useState("");
-  const [selectedTier, setSelectedTier] = useState<"free" | "premium">("free");
+  const [tier,setTier] = useState("");
+  const [kind,setKind] = useState("");
+  const [mode,setMode] = useState("");
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
@@ -64,7 +77,10 @@ export function DiscoveryStatus() {
         if (!response.ok) throw new Error("Sources unavailable");
         const payload = await response.json();
         if (!Array.isArray(payload.sources)) throw new Error("Invalid catalog");
-        if (active) setSources(payload.sources.filter((source: Source) => typeof source?.domain === "string"));
+        if (active) {
+          setLoadedAt(Date.now());
+          setSources(payload.sources.filter((source: Source) => typeof source?.domain === "string"));
+        }
       })
       .catch(() => { if (active) setError(true); })
       .finally(() => { clearTimeout(timeout); if (active) setLoading(false); });
@@ -73,50 +89,68 @@ export function DiscoveryStatus() {
   const rows = sources.map(source => ({ source, check: evidence(source) }))
     .sort((a, b) => AVAILABILITY_ORDER[a.check.state] - AVAILABILITY_ORDER[b.check.state]
       || a.source.domain.localeCompare(b.source.domain, "ro"));
-  const availableCount = rows.filter(row => row.check.state === "available").length;
-  const unavailableCount = rows.filter(row => row.check.state === "empty" || row.check.state === "failed").length;
-  const filtered = rows.filter(({ source }) =>
-    `${source.domain} ${(source.categories || []).join(" ")}`.toLowerCase().includes(query.trim().toLowerCase()));
-  return <>
-    <p className="mt-8 text-[11px] leading-relaxed text-[#555]">Ultima verificare publicată · Verde: oferte primite · Roșu: eroare sau fără oferte la test · Gri: neverificat. Un test fără oferte nu dovedește că magazinul este închis.</p>
-    <label className="mt-4 flex min-h-11 items-center gap-3 border border-[#111111]/30 bg-white/60 px-3">
-      <Search size={15} aria-hidden="true" />
-      <span className="sr-only">Caută o sursă</span>
-      <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Caută un magazin…" className="min-w-0 flex-1 bg-transparent py-3 text-xs outline-none" />
-    </label>
-    {loading ? <p role="status" className="py-12 text-sm">Se încarcă sursele și verificările…</p> : error ? <div role="status" className="my-8 border border-[#c02662] bg-[#ffe4ef] p-6"><p>Nu am putut încărca statusul surselor.</p><button onClick={() => { setError(false); setLoading(true); setAttempt(value => value + 1); }} className="mt-4 min-h-11 border border-[#111] bg-white px-4 text-sm font-bold">Încearcă din nou</button></div> : <>
-      <p role="status" className="my-5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#555]">
-        <span>{filtered.length} din {sources.length} surse</span>
-        <span className="font-bold text-[#14532d]">{availableCount} cu oferte</span>
-        <span className="font-bold text-[#991b1b]">{unavailableCount} fără oferte la verificare</span>
-      </p>
-      <div role="tablist" aria-label="Filtrează sursele după plan" className="mb-4 grid grid-cols-2 border-2 border-[#111111]">
-        {(["free", "premium"] as const).map(tier => {
-          const count = rows.filter(row => row.source.tier === tier).length;
-          return <button key={tier} type="button" role="tab" aria-selected={selectedTier === tier}
-            aria-controls="discovery-source-list" onClick={() => setSelectedTier(tier)}
-            className={`flex min-h-14 items-center justify-between gap-3 px-4 text-left text-sm font-bold transition-colors ${tier === "free" ? "border-r-2 border-[#111111]" : ""} ${selectedTier === tier ? (tier === "free" ? "bg-[#dcfce7]" : "bg-[#ffe4ef]") : "bg-white/60 hover:bg-white"}`}>
-            <span>{tier === "free" ? "Free" : "Premium"}</span>
-            <span className="border border-[#111111]/30 bg-white/60 px-2 py-1 text-xs tabular-nums">{count} surse</span>
-          </button>;
-        })}
-      </div>
-      <section role="tabpanel" id="discovery-source-list" aria-label={`Surse ${selectedTier === "free" ? "Free" : "Premium"}`} className="min-w-0 border-2 border-[#111111] bg-white/40">
-            <ul className="divide-y divide-[#111111]/15">
-              {filtered.filter(row => row.source.tier === selectedTier).map(({ source, check }) => <li key={source.domain} className={`border-l-4 px-4 py-2 transition-colors ${check.state === "available" ? "border-[#16a34a] bg-[#f0fdf4]" : check.state === "unknown" ? "border-[#999] bg-[#f5f5f5]" : "border-[#dc2626] bg-[#fef2f2]"}`}>
-                <div className="flex items-center justify-between gap-3">
-                  <a href={`https://${source.domain}`} target="_blank" rel="noopener noreferrer" className="flex min-h-11 min-w-0 flex-1 items-center text-xs font-medium hover:underline">
-                    <span className="break-all">{source.domain}</span><span className="sr-only"> (se deschide într-o filă nouă)</span>
-                  </a>
-                  <StatusBadge state={check.state} />
-                </div>
-                <p className="pb-1 text-[10px] leading-relaxed text-[#555]">{check.detail}{check.date ? ` · ${new Date(check.date).toLocaleDateString("ro-RO")}` : ""}</p>
-                {check.reason && <p className="truncate pb-1 text-[10px] text-[#991b1b]" title={check.reason}>{check.reason}</p>}
-              </li>)}
-            </ul>
-            {!filtered.some(row => row.source.tier === selectedTier) && <p className="p-5 text-sm text-[#555]">Nicio sursă {selectedTier === "free" ? "Free" : "Premium"} pentru filtrele alese.</p>}
-      </section>
-      {!filtered.length && <p className="py-10 text-sm">Nicio sursă pentru filtrele alese. Încearcă alt nume.</p>}
-    </>}
-  </>;
+  const tested = sources.filter(s=>s.offerTest);
+  const hits = (s: Source) => s.offerTest?.checks.filter(c=>c.routed && Number(c.offers)>0).length ?? 0;
+  const results = tested.filter(s=>hits(s)>0);
+  const blocked = sources.filter(s=>s.publicAudit?.outcome==="blocked");
+  const filtered = rows.filter(({source:s}) =>
+    (!tier || s.tier===tier) && (!kind || s.sourceCategory===kind) &&
+    (!mode || (mode==="offers" ? hits(s)>0 : mode==="blocked" ? s.publicAudit?.outcome==="blocked" :
+      mode==="untested" ? !s.offerTest : s.offerTest && !hits(s))) &&
+    normalize([s.domain,s.label,types[s.sourceCategory],...s.categories,...(s.offerTest?.checks.map(c=>c.query) || [])].join(" ")).includes(normalize(query)));
+  const control = "min-w-0 min-h-12 border border-black/40 bg-white px-3 text-xs font-bold";
+  if (loading) return <p role="status" className="py-12">Se încarcă sursele…</p>;
+  if (error) return <button className={control} onClick={()=>{setError(false);setLoading(true);setAttempt(v=>v+1)}}>Catalog indisponibil. Încearcă din nou</button>;
+  return <section className="mt-8" aria-label="Catalogul surselor">
+    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      {[[sources.length,"Surse în catalog"],[tested.length,"Testate pentru preț"],[results.length,"Cu oferte la test"],[blocked.length,"Blocate la audit"]].map(([value,label],i)=>
+        <div key={label} className={"border-2 border-black p-4 "+(i===2?"bg-[#dcfce7]":"bg-white")}>
+          <strong className="block text-3xl">{value}</strong><span className="text-xs">{label}</span>
+        </div>)}
+    </div>
+    <p className="my-4 text-xs leading-relaxed">Testele de preț numără sursele cu cel puțin o ofertă relevantă în lei. Auditul inițial a verificat accesul separat. Datele sunt istorice și nu garantează stocul actual.</p>
+    <div className="flex flex-wrap gap-2">
+      {["",...Object.keys(types)].map(key=><button key={key} aria-pressed={kind===key} onClick={()=>setKind(key)}
+        className={"min-h-11 border border-black px-3 text-xs font-bold "+(kind===key?"bg-black text-white":"bg-white hover:bg-pink-100")}>
+        {types[key as keyof typeof types] || "Toate"} · {sources.filter(s=>!key||s.sourceCategory===key).length}
+      </button>)}
+    </div>
+    <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+      <label className={control+" flex items-center gap-2"}><Search size={16} aria-hidden="true"/>
+        <input aria-label="Caută în catalog" placeholder="Sursă, categorie sau produs testat" className="min-w-0 flex-1 py-3" value={query} onChange={e=>setQuery(e.target.value)}/>
+      </label>
+      <select aria-label="Plan" className={control} value={tier} onChange={e=>setTier(e.target.value)}><option value="">Toate planurile</option><option value="free">Free</option><option value="premium">Premium</option></select>
+      <select aria-label="Rezultat" className={control} value={mode} onChange={e=>setMode(e.target.value)}>
+        <option value="">Toate rezultatele</option><option value="offers">Cu oferte la test</option><option value="none">Fără preț confirmat</option><option value="untested">Fără test de preț</option><option value="blocked">Blocate la audit</option>
+      </select>
+    </div>
+    <div className="flex min-h-12 items-center justify-between text-xs"><span role="status">{filtered.length} din {sources.length} surse</span>
+      <button className="min-h-11 underline" onClick={()=>{setKind("");setTier("");setMode("");setQuery("")}}>Șterge filtrele</button></div>
+    <div className="divide-y divide-black/15 border-2 border-black bg-white">
+      {filtered.map(({source:s,check})=><details key={s.domain} className="group">
+        <summary className="cursor-pointer list-none p-4 hover:bg-[#fff1f6] group-open:bg-[#fff1f6]">
+          <span className="grid items-center gap-2 sm:grid-cols-[1fr_1fr_auto_auto]">
+            <strong className="break-all text-sm">{s.domain}</strong>
+            <span className="text-xs">{types[s.sourceCategory]} · {s.tier==="free"?"Free":"Premium"}</span>
+            <span className="flex items-center gap-2 text-xs">
+              {s.offerTest ? <><StatusBadge state={hits(s)?"available":check.state}/>{hits(s)}/{s.offerTest.checks.length} căutări cu preț</> :
+              s.publicAudit?.outcome==="blocked"?"Acces blocat la audit":"Fără test de preț"}
+            </span>
+            <span className="text-xs underline">Detalii <span className="inline-block group-open:rotate-180">↓</span></span>
+          </span>
+        </summary>
+        <div className="space-y-2 bg-[#fffdf7] p-4 text-xs leading-relaxed">
+          {s.offerTest && <p className="font-bold">Test de preț · {discoveryAge(s.offerTest.observedAt,loadedAt)}</p>}
+          {s.offerTest?.checks.map(c=><div key={c.query} className="flex flex-wrap justify-between gap-2 border-b border-black/10 py-2">
+            <a className="font-bold underline" href={"/search/?q="+encodeURIComponent(c.query)}>Caută „{c.query}” ↗</a>
+            <span>{c.offers ? c.offers+" oferte · "+(c.explicitStock||0)+" cu stoc indicat" : states[c.state] || "Fără preț"} · {c.ms} ms</span>
+          </div>)}
+          {s.publicAudit && <p>Audit inițial · {discoveryAge(s.publicAudit.checkedAt,loadedAt)} · {states[s.publicAudit.outcome] || "Fără ofertă confirmată"} {s.publicAudit.query && " · "+s.publicAudit.query}</p>}
+          {check.date && <p>{discoveryAge(check.date,loadedAt)} · {check.detail}</p>}
+          {s.publicAudit?.outcome!=="skipped" && <a className="inline-block py-2 underline" target="_blank" rel="noopener noreferrer" href={"https://"+s.domain}>Deschide {s.label || s.domain} ↗</a>}
+        </div>
+      </details>)}
+      {!filtered.length && <p className="p-5">Nicio sursă pentru filtrele alese.</p>}
+    </div>
+  </section>;
 }

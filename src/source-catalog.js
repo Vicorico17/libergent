@@ -1,3 +1,4 @@
+import audit from "../docs/benchmarks/public-redirects-2026-12-28T15-58-59-379Z.json" with { type: "json" };
 import probes from "../docs/benchmarks/ro-offers.json" with { type: "json" };
 import { RO_VALIDATION } from "./ro-validation.js";
 import { SITES, FREE_CAR_SITE_KEYS, FREE_TECH_SITE_KEYS, PREMIUM_SITE_KEYS } from "./sites.js";
@@ -15,11 +16,18 @@ for (const [site, probe] of Object.entries(probes)) {
   };
 }
 
+const auditRows = new Map(audit.rows.map(row => [row.domain, {
+  outcome: row.outcome, query: row.query, checkedAt: audit.finishedAt
+}]));
+
 // Customer-facing coverage comes from the same registry as search routing.
 // Registration is not evidence that a source is healthy or returns inventory.
 export function buildSourceCatalog() {
   return Object.entries(SITES).map(([domain, site]) => ({
     domain,
+    label: site.label || domain,
+    publicAudit: auditRows.get(domain) ?? null,
+    offerTest: probes[domain] ?? null,
     sourceType: site.sourceType || "classifieds",
     sourceCategory: ["totalconvert.ro", "hopeamanet.ro", "interlink.ro", "it-sh.ro"].includes(domain) ? "second_hand"
       : FREE_TECH_SITE_KEYS.includes(domain) ? "refurbished"

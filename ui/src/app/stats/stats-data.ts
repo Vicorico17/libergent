@@ -1,7 +1,7 @@
 export type History = {
   totals: { searches: number; uniqueQueries: number; uniqueKeywords: number };
   dailyTrend: { date: string; count: number }[];
-  recentSearches: { searchedAt?: string; totalListings?: number; successfulMarketplaces?: number; marketplaces?: number }[];
+  recentSearches: { bestOffer?: {site?:string; priceRon?:number} | null; searchedAt?: string; totalListings?: number; successfulMarketplaces?: number; marketplaces?: number }[];
 };
 export type Source = { domain: string; tier: string };
 export type Probe = { id: string; source_site: string; outcome: string; results_count: number; searched_at: string; elapsed_ms?: number; parsed_count?: number };
@@ -55,4 +55,19 @@ export function agentStats(radar: Radar | null) {
     medianMs, parsed: sumField('parsed_count'), offers: sumField('results_count'), sourceRows,
     openRepairs: radar?.repairQueue ? radar.repairQueue.filter(entry => entry.state === 'open').length : null,
     recovered: radar?.repairQueue ? radar.repairQueue.filter(entry => entry.state === 'recovered').length : null };
+}
+
+export function shoppingStats(history: History | null) {
+  const entries = history?.recentSearches ?? [];
+  const sites = new Map<string,number>();
+  const totals: number[] = [];
+  for (const entry of entries) {
+    if (validCount(entry.totalListings)) totals.push(entry.totalListings);
+    const offer = entry.bestOffer;
+    const site = offer?.site?.trim().toLowerCase().replace(/^www\./,"");
+    if (site && validCount(offer?.priceRon) && offer.priceRon > 0) sites.set(site,(sites.get(site) ?? 0)+1);
+  }
+  const leaders = [...sites].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0]));
+  const bins = [0,1,6,21].map((n,i,edges)=>totals.filter(t=>t>=n && t<(edges[i+1]??Infinity)).length);
+  return { leaders, bins, measured: totals.length, mean: totals.length ? Math.round(totals.reduce((a,b)=>a+b,0)/totals.length*10)/10 : null };
 }
