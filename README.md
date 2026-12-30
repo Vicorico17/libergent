@@ -1,5 +1,15 @@
 # LiberGent
 
+### Kitesurf for structured extraction
+
+For the Node search provider, set `CLOUDFLARE_JSON_KITESURF_ENABLED=1` in
+`.env.local` alongside `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`.
+Restart the server and select the `cloudflare` provider. Single-page JSON
+extraction uses [Kitesurf](https://developers.cloudflare.com/browser-run/kitesurf/)
+through your Cloudflare account and may incur Browser Run charges.
+Set the flag to `0` and restart to restore the default engine.
+Crawl jobs and the Premium Worker's separate fallback settings are unchanged.
+
 See the [premium search pilot](docs/premium-search-release.md) for local setup, benchmark evidence, agent integration and release checks.
 
 LiberGent is a Romanian product-search and deal-ranking application. A user enters one query, LiberGent searches several classified marketplaces and retail sources, normalizes their cards, rejects weak matches, and recommends a second-hand offer alongside a new-price benchmark.

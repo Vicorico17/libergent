@@ -63,7 +63,13 @@ async function postCloudflare(endpointPath, body, timeoutMs = 45000, signal) {
 
   requireEnv(["CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"]);
 
-  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/browser-rendering/${endpointPath}`;
+  const kitesurf = endpointPath === "json" && process.env.CLOUDFLARE_JSON_KITESURF_ENABLED === "1";
+  const route = kitesurf ? "browser-run/json?browser=kitesurf" : `browser-rendering/${endpointPath}`;
+  const endpoint = `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/${route}`;
+  if (kitesurf) {
+    // Browser Run expects the schema directly under json_schema.
+    body.response_format = { type: "json_schema", json_schema: body.response_format.schema };
+  }
   const response = await fetch(endpoint, {
     method: "POST",
     signal: buildAbortSignal({ timeoutMs, signal }),
